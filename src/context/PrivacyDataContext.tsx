@@ -366,19 +366,6 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         }
       }
 
-      // 5. Missing Business Process Owner
-      if (!pa.owner || pa.owner.trim() === '') {
-        list.push({
-          id: `att-own-${pa.id}`,
-          recordId: pa.id,
-          recordName: pa.name,
-          inventoryType: 'processingActivities',
-          issueType: 'Missing Business Process Owner',
-          severity: 'medium',
-          description: 'No business process owner or business lead assigned to this activity.',
-        });
-      }
-
       // 6. Missing TOM information
       if (!pa.toms || pa.toms.length === 0) {
         list.push({

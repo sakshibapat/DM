@@ -47,8 +47,14 @@ export const DataSubjectPersonalDataCard: React.FC<DataSubjectPersonalDataCardPr
   };
 
   // Filter available items
+  // Every option this list can show: available items plus any already-assigned items
+  const allItems = useMemo(
+    () => Array.from(new Set([...availableDataItems, ...assignedDataItems])),
+    [availableDataItems, assignedDataItems]
+  );
+
   const filteredItems = useMemo(() => {
-    return Array.from(new Set([...availableDataItems, ...assignedDataItems])).filter(itemName => {
+    return allItems.filter(itemName => {
       const meta = getPersonalDataMetadata(itemName);
       // Search query filter
       const matchesSearch =
@@ -59,7 +65,7 @@ export const DataSubjectPersonalDataCard: React.FC<DataSubjectPersonalDataCardPr
       return matchesSearch;
 
     });
-  }, [availableDataItems, assignedDataItems, searchQuery]);
+  }, [allItems, searchQuery]);
 
   const toggleItem = (itemName: string) => {
     if (assignedDataItems.includes(itemName)) {
@@ -162,7 +168,7 @@ export const DataSubjectPersonalDataCard: React.FC<DataSubjectPersonalDataCardPr
               </div>
 
               <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 text-[11px] font-normal text-slate-500">
-                <span>Showing {filteredItems.length} of {availableDataItems.length} items</span>
+                <span>Showing {filteredItems.length} of {allItems.length} items</span>
                 <button
                   type="button"
                   onClick={selectAllFiltered}

@@ -10,6 +10,8 @@ import { DataFlowsView } from './components/flows/DataFlowsView';
 import { InventoryManagerView } from './components/settings/InventoryManagerView';
 import { AssessmentsView } from './components/assessments/AssessmentsView';
 import { RopaView } from './components/ropa/RopaView';
+import { UserSettingsView } from './components/settings/UserSettingsView';
+import { UserSettingsProvider } from './context/UserSettingsContext';
 import { InventoryType } from './types/privacy';
 
 const MainAppContent: React.FC = () => {
@@ -75,6 +77,10 @@ const MainAppContent: React.FC = () => {
       return <InventoryManagerView />;
     }
 
+    if (activeNav === 'user-settings') {
+      return <UserSettingsView />;
+    }
+
     if (activeNav === 'privacyAssessments' || activeNav === 'future-assessments') {
       return <AssessmentsView />;
     }
@@ -119,7 +125,9 @@ const MainAppContent: React.FC = () => {
 export default function App() {
   return (
     <PrivacyDataProvider>
-      <MainAppContent />
+      <UserSettingsProvider>
+        <MainAppContent />
+      </UserSettingsProvider>
     </PrivacyDataProvider>
   );
 }

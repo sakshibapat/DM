@@ -93,15 +93,15 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
   const getInventoryIcon = (invType: InventoryType) => {
     switch (invType) {
       case 'processingActivities':
-        return <FileText className="w-4 h-4 text-indigo-600" />;
+        return <FileText className="w-4 h-4 text-black" />;
       case 'tspReferences':
         return <Cpu className="w-4 h-4 text-blue-600" />;
       case 'assets':
-        return <Server className="w-4 h-4 text-emerald-600" />;
+        return <Server className="w-4 h-4 text-black" />;
       case 'vendors':
-        return <Building2 className="w-4 h-4 text-amber-600" />;
+        return <Building2 className="w-4 h-4 text-black" />;
       case 'entities':
-        return <Globe2 className="w-4 h-4 text-purple-600" />;
+        return <Globe2 className="w-4 h-4 text-black" />;
     }
   };
 
@@ -116,9 +116,6 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
         } else if ((pa.legalBasis === 'Legitimate Interest of the Controller' || pa.legalBasis === 'Legitimate Interest') && !pa.liaFiled) {
           gaps.push({ title: 'LIA Unconfirmed Warning', desc: 'Legitimate Interest selected but LIA has not been confirmed.', severity: 'medium' });
         }
-      }
-      if (!pa.owner) {
-        gaps.push({ title: 'Missing Record Owner', desc: 'No designated business lead.', severity: 'medium' });
       }
       if (!pa.toms || pa.toms.length === 0) {
         gaps.push({ title: 'Missing TOMs', desc: 'No security measures documented.', severity: 'high' });
@@ -169,7 +166,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
     {
       title: 'Assets',
       icon: Server,
-      iconClass: 'text-emerald-600',
+      iconClass: 'text-black',
       groups: [
         { label: 'Source', type: 'assets', items: lookupLinked(assets, record.dataSourceAssetIds) },
         { label: 'Destinations', type: 'assets', items: lookupLinked(assets, record.dataDestinationAssetIds) },
@@ -178,13 +175,13 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
     {
       title: 'Vendors',
       icon: Building2,
-      iconClass: 'text-amber-600',
+      iconClass: 'text-black',
       groups: [{ label: null, type: 'vendors', items: lookupLinked(vendors, record.vendorIds) }],
     },
     {
       title: 'Legal Entities',
       icon: Globe2,
-      iconClass: 'text-purple-600',
+      iconClass: 'text-black',
       groups: [{ label: null, type: 'entities', items: lookupLinked(entities, record.entityIds) }],
     },
   ] : [];
@@ -225,20 +222,20 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               <span className="p-1 rounded bg-white border border-slate-200 shadow-2xs">
                 {getInventoryIcon(type)}
               </span>
-              <span className="font-mono text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
+              <span className="text-sm text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
                 {record.id}
               </span>
               <StatusBadge status={record.status} />
-              <span className="text-xs text-slate-500 font-medium">{getInventoryTitle(type)}</span>
+              <span className="text-sm text-black">{getInventoryTitle(type)}</span>
             </div>
-            <h2 id="record-preview-title" className="text-lg font-bold text-slate-900 leading-snug">{record.name}</h2>
+            <h2 id="record-preview-title" className="text-xl font-bold text-black leading-snug">{record.name}</h2>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setSelectedRecord(null)}
-              className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition ml-2"
+              className="p-1.5 rounded-md text-black hover:text-slate-700 hover:bg-slate-200/60 transition ml-2"
             >
               <X className="w-5 h-5" />
             </button>
@@ -246,14 +243,14 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
         </div>
 
         {/* Drawer Tabs */}
-        <div className="px-6 border-b border-slate-200 bg-white flex items-center gap-6 text-xs font-semibold">
+        <div className="px-6 border-b border-slate-200 bg-white flex items-center gap-6 text-sm">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
             className={`py-3 border-b-2 transition ${
               activeTab === 'overview'
-                ? 'border-indigo-600 text-indigo-600 font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-indigo-600 text-black '
+                : 'border-transparent text-black hover:text-slate-800'
             }`}
           >
             Overview
@@ -264,8 +261,8 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               onClick={() => setActiveTab('related')}
               className={`py-3 border-b-2 transition flex items-center gap-1.5 ${
                 activeTab === 'related'
-                  ? 'border-indigo-600 text-indigo-600 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'border-indigo-600 text-black '
+                  : 'border-transparent text-black hover:text-slate-800'
               }`}
             >
               Related Inventories
@@ -277,8 +274,8 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               onClick={() => setActiveTab('dataFlow')}
               className={`py-3 border-b-2 transition flex items-center gap-1.5 ${
                 activeTab === 'dataFlow'
-                  ? 'border-indigo-600 text-indigo-600 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'border-indigo-600 text-black '
+                  : 'border-transparent text-black hover:text-slate-800'
               }`}
             >
               Data Flow
@@ -290,8 +287,8 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               onClick={() => setActiveTab('flaggedRisks')}
               className={`py-3 border-b-2 transition flex items-center gap-1.5 ${
                 activeTab === 'flaggedRisks'
-                  ? 'border-indigo-600 text-indigo-600 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'border-indigo-600 text-black '
+                  : 'border-transparent text-black hover:text-slate-800'
               }`}
             >
               Flagged Risks
@@ -316,63 +313,63 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
           )}
 
           {activeTab === 'overview' && (
-            <div className="space-y-6 text-xs">
+            <div className="space-y-6 text-sm">
               {type === 'processingActivities' && (
                 <>
                   <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-4">
                     {record.description && (
                       <div>
-                        <span className="block text-[11px] font-bold text-slate-900 mb-1">Description</span>
-                        <p className="text-slate-700 leading-relaxed">{record.description}</p>
+                        <span className="block mb-1 text-[15px] font-bold text-black">Description</span>
+                        <p className="text-black leading-relaxed">{record.description}</p>
                       </div>
                     )}
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <span className="block text-[11px] font-bold text-slate-900 mb-1">Processing role</span>
-                        <span className="font-medium text-slate-800">{record.role || 'Unassigned'}</span>
+                        <span className="block mb-1 text-[15px] font-bold text-black">Processing role</span>
+                        <span className="text-black">{record.role || 'Unassigned'}</span>
                       </div>
                       <div>
-                        <span className="block text-[11px] font-bold text-slate-900 mb-1">Purpose for Processing</span>
-                        <span className="font-medium text-slate-800">{record.purpose || 'Unassigned'}</span>
+                        <span className="block mb-1 text-[15px] font-bold text-black">Purpose for Processing</span>
+                        <span className="text-black">{record.purpose || 'Unassigned'}</span>
                       </div>
                       <div>
-                        <span className="block text-[11px] font-bold text-slate-900 mb-1">Legal Basis</span>
-                        <span className="font-medium text-slate-800">{record.legalBasis || 'Unassigned'}</span>
+                        <span className="block mb-1 text-[15px] font-bold text-black">Legal Basis</span>
+                        <span className="text-black">{record.legalBasis || 'Unassigned'}</span>
                       </div>
                       <div>
-                        <span className="block text-[11px] font-bold text-slate-900 mb-1">Data Retention</span>
-                        <span className="font-medium text-slate-800 block">{paRetentionType}</span>
+                        <span className="block mb-1 text-[15px] font-bold text-black">Data Retention</span>
+                        <span className="text-black block">{paRetentionType}</span>
                         {paRetentionType === 'Custom' && record.retentionPeriod ? (
-                          <span className="text-slate-700 block mt-0.5">{record.retentionPeriod}</span>
+                          <span className="text-black block mt-0.5">{record.retentionPeriod}</span>
                         ) : paRetentionType === 'None' ? (
-                          <span className="text-rose-700 block mt-0.5">No defined data retention policy.</span>
+                          <span className="text-black block mt-0.5">No defined data retention policy.</span>
                         ) : null}
                       </div>
                       <div>
-                        <span className="block text-[11px] font-bold text-slate-900 mb-1">Data Protection contact</span>
-                        <span className="font-medium text-slate-800">{record.dataProtectionContact || 'Unassigned'}</span>
+                        <span className="block mb-1 text-[15px] font-bold text-black">Data Protection contact</span>
+                        <span className="text-black">{record.dataProtectionContact || 'Unassigned'}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3">
-                    <span className="block text-[11px] font-bold text-slate-900">Personal data</span>
+                    <span className="block text-[15px] font-bold text-black">Personal data</span>
                     {paSubjectRows.length === 0 ? (
-                      <p className="text-slate-400 italic">No data subject categories selected.</p>
+                      <p className="text-black">No data subject categories selected.</p>
                     ) : (
                       paSubjectRows.map(row => (
                         <div key={row.cat} className="space-y-1.5">
-                          <span className="block font-semibold text-slate-800">{row.cat}</span>
+                          <span className="block text-[15px] font-bold text-black">{row.cat}</span>
                           {row.items.length === 0 ? (
-                            <p className="text-slate-400 italic">No personal data categories mapped.</p>
+                            <p className="text-black">No personal data categories mapped.</p>
                           ) : (
                             <div className="flex flex-wrap gap-1.5">
                               {row.items.map(item => (
                                 <span
                                   key={item}
-                                  className={`px-2 py-0.5 rounded border text-[11px] ${
+                                  className={`px-2 py-0.5 rounded border text-sm ${
                                     getPersonalDataMetadata(item).classification === 'Restricted'
-                                      ? 'bg-rose-100 border-rose-300 text-rose-900 font-semibold'
+                                      ? 'bg-rose-100 border-rose-300 text-rose-900 '
                                       : 'bg-slate-50 border-slate-200 text-slate-800'
                                   }`}
                                 >
@@ -387,18 +384,18 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                   </div>
 
                   <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-2">
-                    <span className="block text-[11px] font-bold text-slate-900">Technical and Organisational Security Measures (TOMs)</span>
+                    <span className="block text-[15px] font-bold text-black">Technical and Organisational Security Measures (TOMs)</span>
                     {record.toms && record.toms.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {record.toms.map((tom: string) => (
-                          <span key={tom} className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold text-[11px]">
+                          <span key={tom} className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 text-sm">
                             {tom}
                             {tom === 'Other' && record.tomsOther ? ` (${record.tomsOther})` : ''}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-slate-400 italic">No TOMs documented on this record.</p>
+                      <p className="text-black">No TOMs documented on this record.</p>
                     )}
                   </div>
                 </>
@@ -409,10 +406,10 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {/* Description */}
               {record.description && (
                 <div>
-                  <h4 className="font-semibold uppercase text-slate-400 tracking-wider text-[10px] mb-1">
+                  <h4 className="mb-1 text-[15px] font-bold text-black">
                     Description & Context
                   </h4>
-                  <p className="text-slate-700 leading-relaxed bg-slate-50 p-3 rounded border border-slate-200">
+                  <p className="text-black leading-relaxed bg-slate-50 p-3 rounded border border-slate-200">
                     {record.description}
                   </p>
                 </div>
@@ -422,26 +419,26 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {type === 'processingActivities' && (
                 <div className="grid grid-cols-2 gap-4 bg-white p-4 rounded-lg border border-slate-200">
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Processing Role
                     </span>
-                    <span className="font-semibold text-slate-800 text-sm">{record.role}</span>
+                    <span className="text-black text-sm">{record.role}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Art. 6 Legal Basis
                     </span>
                     {usesControllerWizardOptions(record.role) ? (
                       <div className="space-y-1">
-                        <span className="font-semibold text-slate-800 text-sm block">
+                        <span className="text-black text-sm block">
                           {record.legalBasis || 'Unassigned'}
                         </span>
                         {(record.legalBasis === 'Legitimate Interest of the Controller' || record.legalBasis === 'Legitimate Interest') && (
                           <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border ${
+                            className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border ${
                               record.liaFiled
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                : 'bg-amber-100 text-amber-900 border border-amber-300 font-bold'
+                                : 'bg-amber-100 text-amber-900 border border-amber-300 '
                             }`}
                           >
                             {record.liaFiled ? '✓ LIA Filed & Confirmed' : '⚠️ Legitimate Interest selected but LIA has not been confirmed.'}
@@ -449,50 +446,44 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                         )}
                       </div>
                     ) : (
-                      <span className="font-medium text-slate-500 text-xs italic">
+                      <span className="text-black text-sm">
                         N/A (Processor Record)
                       </span>
                     )}
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Retention Schedule
                     </span>
                     {record.retentionPolicyType === 'None' || !record.hasRetentionPolicy || record.retentionPeriod === 'None' || !record.retentionPeriod ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-md border border-rose-300 mt-0.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                      <span className="inline-flex items-center gap-1 text-sm text-rose-700 bg-rose-50 px-2.5 py-1 rounded-md border border-rose-300 mt-0.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-black shrink-0" />
                         No defined data retention policy.
                       </span>
                     ) : (
-                      <span className="font-medium text-slate-800 text-xs block mt-0.5">
+                      <span className="text-black text-sm block mt-0.5">
                         {record.retentionPeriod}
                       </span>
                     )}
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
-                      Record Owner
-                    </span>
-                    <span className="font-medium text-slate-800">{record.owner || 'Unassigned'}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       High-Risk Personal Data
                     </span>
-                    <span className={`font-semibold ${record.involvesHighRiskData ? 'text-rose-600' : 'text-slate-700'}`}>
+                    <span className={` ${record.involvesHighRiskData ? 'text-black' : 'text-black'}`}>
                       {record.involvesHighRiskData ? 'Yes (DPIA Recommended)' : 'No'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Transfer Safeguards
                     </span>
                     {destinationSafeguardLines(record, assets).length === 0 ? (
-                      <span className="font-medium text-slate-800">None</span>
+                      <span className="text-black">None</span>
                     ) : (
                       <div className="space-y-1 mt-0.5">
                         {destinationSafeguardLines(record, assets).map(line => (
-                          <span key={line.assetId || 'legacy'} className="font-medium text-slate-800 block">
+                          <span key={line.assetId || 'legacy'} className="text-black block">
                             {line.assetName ? `${line.assetName}: ${line.safeguard || 'None'}` : (line.safeguard || 'None')}
                           </span>
                         ))}
@@ -505,7 +496,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {/* Data Subjects & Personal Data Mappings */}
               {type === 'processingActivities' && (
                 <div className="space-y-3">
-                  <h4 className="font-bold uppercase text-slate-400 tracking-wider text-[10px]">
+                  <h4 className="text-[15px] font-bold text-black">
                     Data Subjects & Mapped Personal Data
                   </h4>
                   {record.dataSubjectPersonalDataMap && Object.keys(record.dataSubjectPersonalDataMap).length > 0 ? (
@@ -513,11 +504,11 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                       {Object.entries(record.dataSubjectPersonalDataMap as Record<string, string[]>).map(([subject, items]) => (
                         <div key={subject} className="bg-white p-3.5 rounded-lg border border-slate-200 space-y-2">
                           <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                            <span className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                              <User className="w-3.5 h-3.5 text-indigo-600" />
+                            <span className="flex items-center gap-1.5 text-[15px] font-bold text-black">
+                              <User className="w-3.5 h-3.5 text-black" />
                               {subject}
                             </span>
-                            <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
+                            <span className="text-sm bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
                               {items.length} Assigned {items.length === 1 ? 'Category' : 'Categories'}
                             </span>
                           </div>
@@ -527,13 +518,13 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                               return (
                                 <span
                                   key={itemName}
-                                  className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded border font-medium ${
+                                  className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border ${
                                     meta.isHighRisk
-                                      ? 'bg-rose-50 border-rose-300 text-rose-900 font-bold'
+                                      ? 'bg-rose-50 border-rose-300 text-rose-900 '
                                       : 'bg-slate-50 border-slate-200 text-slate-800'
                                   }`}
                                 >
-                                  {meta.isHighRisk && <ShieldAlert className="w-3 h-3 text-rose-600 shrink-0" />}
+                                  {meta.isHighRisk && <ShieldAlert className="w-3 h-3 text-black shrink-0" />}
                                   {meta.name}
                                 </span>
                               );
@@ -543,7 +534,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                       ))}
                     </div>
                   ) : (
-                    <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-slate-500 text-xs">
+                    <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-black text-sm">
                       Categories: {(record.dataSubjectCategories || []).join(', ') || 'None listed'}
                     </div>
                   )}
@@ -553,12 +544,12 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {/* Recipients & Disclosures */}
               {type === 'processingActivities' && (
                 <div className="space-y-3">
-                  <h4 className="font-bold uppercase text-slate-400 tracking-wider text-[10px]">
+                  <h4 className="text-[15px] font-bold text-black">
                     Categories of Recipients & Data Disclosures
                   </h4>
-                  <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-xs">
+                  <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-sm">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                      <span className="block mb-1 text-[15px] font-bold text-black">
                         Recipient Categories
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -566,23 +557,23 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                           record.recipientCategories.map((rc: string) => (
                             <span
                               key={rc}
-                              className="px-2.5 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-slate-800 font-medium text-[11px]"
+                              className="px-2.5 py-0.5 rounded-full border border-slate-200 bg-slate-50 text-slate-800 text-sm"
                             >
                               {rc}
                             </span>
                           ))
                         ) : (
-                          <span className="text-slate-400">None specified</span>
+                          <span className="text-black">None specified</span>
                         )}
                       </div>
                     </div>
 
                     {record.specifiedTrimbleProductTeam && (
                       <div className="p-2.5 bg-indigo-50/70 rounded-md border border-indigo-200">
-                        <span className="text-[10px] uppercase font-bold text-indigo-900 block">
+                        <span className="block text-[15px] font-bold text-black">
                           Specified Trimble Product Team
                         </span>
-                        <span className="font-semibold text-indigo-950 text-xs">
+                        <span className="text-black text-sm">
                           {record.specifiedTrimbleProductTeam}
                         </span>
                       </div>
@@ -590,10 +581,10 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
 
                     {record.specifiedThirdParty && (
                       <div className="p-2.5 bg-amber-50/70 rounded-md border border-amber-200">
-                        <span className="text-[10px] uppercase font-bold text-amber-900 block">
+                        <span className="block text-[15px] font-bold text-black">
                           Specified Third Party
                         </span>
-                        <span className="font-semibold text-amber-950 text-xs">
+                        <span className="text-black text-sm">
                           {record.specifiedThirdParty}
                         </span>
                       </div>
@@ -605,14 +596,14 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {/* International Data Transfers */}
               {type === 'processingActivities' && (
                 <div className="space-y-3">
-                  <h4 className="font-bold uppercase text-slate-400 tracking-wider text-[10px]">
+                  <h4 className="text-[15px] font-bold text-black">
                     International Transfers & Safeguards
                   </h4>
-                  <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-xs">
+                  <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-sm">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Transfer Status:</span>
+                      <span className="text-black">Transfer Status:</span>
                       <span
-                        className={`font-bold px-2.5 py-0.5 rounded text-xs ${
+                        className={` px-2.5 py-0.5 rounded text-sm ${
                           record.hasInternationalTransfer === 'Yes'
                             ? 'bg-amber-100 text-amber-900 border border-amber-300'
                             : record.hasInternationalTransfer === 'Unknown'
@@ -625,9 +616,9 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                     </div>
 
                     {record.hasInternationalTransfer === 'Unknown' && (
-                      <div className="p-3 bg-amber-50 rounded-md border border-amber-200 text-amber-900 space-y-0.5">
-                        <span className="font-bold block text-xs">Review Required</span>
-                        <p className="text-[11px] text-amber-800">
+                      <div className="p-3 bg-amber-50 rounded-md border border-amber-200 text-black space-y-0.5">
+                        <span className="block text-sm">Review Required</span>
+                        <p className="text-sm text-black">
                           International transfer status requires review for this record.
                         </p>
                       </div>
@@ -636,7 +627,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                     {record.hasInternationalTransfer === 'Yes' && (
                       <>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                          <span className="block mb-1 text-[15px] font-bold text-black">
                             Destination Regions
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -644,19 +635,19 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                               record.selectedTransferRegions.map((r: string) => (
                                 <span
                                   key={r}
-                                  className="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold text-[11px]"
+                                  className="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 text-sm"
                                 >
                                   {r}
                                 </span>
                               ))
                             ) : (
-                              <span className="text-slate-400">None selected</span>
+                              <span className="text-black">None selected</span>
                             )}
                           </div>
                         </div>
 
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">
+                          <span className="block mb-1.5 text-[15px] font-bold text-black">
                             Destination Countries & Hierarchy Mapping
                           </span>
                           {record.internationalTransferDetails && record.internationalTransferDetails.length > 0 ? (
@@ -667,19 +658,19 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                                   className="p-2.5 bg-slate-50 rounded-md border border-slate-200 space-y-1"
                                 >
                                   <div className="flex items-center justify-between">
-                                    <span className="font-bold text-slate-900 text-xs">{dt.country}</span>
-                                    <span className="text-[10px] font-mono px-2 py-0.5 bg-emerald-50 text-emerald-800 rounded border border-emerald-200 font-semibold">
+                                    <span className="text-[15px] font-bold text-black">{dt.country}</span>
+                                    <span className="text-sm px-2 py-0.5 bg-emerald-50 text-emerald-800 rounded border border-emerald-200">
                                       {dt.safeguard} {dt.specifiedSafeguard ? `(${dt.specifiedSafeguard})` : ''}
                                     </span>
                                   </div>
-                                  <div className="text-[10px] text-slate-500 font-mono">
+                                  <div className="text-sm text-black">
                                     Destination Country ({dt.country}) → Region ({dt.region}) → Safeguard ({dt.safeguard})
                                   </div>
                                 </div>
                               ))}
                             </div>
                           ) : (
-                            <div className="p-2.5 bg-rose-50 rounded-md border border-rose-200 text-rose-800 text-[11px] font-medium">
+                            <div className="p-2.5 bg-rose-50 rounded-md border border-rose-200 text-black text-sm">
                               Transfer safeguard requires review. No destination country configurations provided.
                             </div>
                           )}
@@ -698,55 +689,55 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4 bg-white p-4 rounded-lg border border-slate-200">
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                      <span className="block text-[15px] font-bold text-black">
                         Asset Type
                       </span>
-                      <span className="font-semibold text-slate-800">{record.assetType}</span>
+                      <span className="text-black">{record.assetType}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                      <span className="block text-[15px] font-bold text-black">
                         Managing Organisation
                       </span>
-                      <span className="font-semibold text-slate-800">{record.managingOrganisation || 'Unassigned'}</span>
+                      <span className="text-black">{record.managingOrganisation || 'Unassigned'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                      <span className="block text-[15px] font-bold text-black">
                         IT Owner / System Custodian
                       </span>
-                      <span className="font-semibold text-slate-800">{record.itOwner || record.owner || 'Unassigned'}</span>
+                      <span className="text-black">{record.itOwner || record.owner || 'Unassigned'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                      <span className="block text-[15px] font-bold text-black">
                         Hosting Type
                       </span>
-                      <span className="font-medium text-slate-800">{record.hostingType || 'Unassigned'}</span>
+                      <span className="text-black">{record.hostingType || 'Unassigned'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                      <span className="block text-[15px] font-bold text-black">
                         Hosting Provider
                       </span>
-                      <span className="font-medium text-slate-800">{record.hostingProvider || 'Unassigned'}</span>
+                      <span className="text-black">{record.hostingProvider || 'Unassigned'}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                      <span className="block text-[15px] font-bold text-black">
                         Data Classification
                       </span>
                       <ClassificationBadge classification={record.dataClassification} />
                     </div>
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                      <span className="block text-[15px] font-bold text-black">
                         Primary Hosting Location
                       </span>
-                      <span className="font-semibold text-slate-800">{record.primaryHostingLocation || record.hostingLocation}</span>
+                      <span className="text-black">{record.primaryHostingLocation || record.hostingLocation}</span>
                     </div>
                     {record.additionalHostingLocations && record.additionalHostingLocations.length > 0 && (
                       <div className="col-span-2">
-                        <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block mb-1">
+                        <span className="block mb-1 text-[15px] font-bold text-black">
                           Additional Hosting Locations
                         </span>
                         <div className="flex flex-wrap gap-1">
                           {record.additionalHostingLocations.map((loc: string) => (
-                            <span key={loc} className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium text-[11px] border border-slate-200">
+                            <span key={loc} className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-sm border border-slate-200">
                               {loc}
                             </span>
                           ))}
@@ -761,28 +752,28 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {type === 'vendors' && (
                 <div className="grid grid-cols-2 gap-4 bg-white p-4 rounded-lg border border-slate-200">
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       DPA Status
                     </span>
                     <DpaStatusBadge dpaStatus={record.dpaStatus} />
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Headquarters
                     </span>
-                    <span className="font-medium text-slate-800">{record.headquarters}</span>
+                    <span className="text-black">{record.headquarters}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Privacy Contact
                     </span>
-                    <span className="font-mono text-slate-700">{record.contactEmail}</span>
+                    <span className="text-black">{record.contactEmail}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Website
                     </span>
-                    <a href={record.website} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+                    <a href={record.website} target="_blank" rel="noreferrer" className="text-black hover:underline">
                       {record.website || 'N/A'}
                     </a>
                   </div>
@@ -793,28 +784,28 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {type === 'entities' && (
                 <div className="grid grid-cols-2 gap-4 bg-white p-4 rounded-lg border border-slate-200">
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Jurisdiction
                     </span>
-                    <span className="font-semibold text-slate-800">{record.jurisdiction}</span>
+                    <span className="text-black">{record.jurisdiction}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Registration #
                     </span>
-                    <span className="font-mono text-slate-800">{record.registrationNumber}</span>
+                    <span className="text-black">{record.registrationNumber}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       DPO Contact
                     </span>
-                    <span className="font-medium text-slate-800">{record.dpoContact}</span>
+                    <span className="text-black">{record.dpoContact}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block">
+                    <span className="block text-[15px] font-bold text-black">
                       Address
                     </span>
-                    <span className="text-slate-700">{record.address || 'N/A'}</span>
+                    <span className="text-black">{record.address || 'N/A'}</span>
                   </div>
                 </div>
               )}
@@ -822,15 +813,15 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {/* Security Controls & TSP Registration Status */}
               {type !== 'processingActivities' && ('toms' in record || 'tspStatus' in record) && (
                 <div className="space-y-3">
-                  <h4 className="font-bold uppercase text-slate-400 tracking-wider text-[10px]">
+                  <h4 className="text-[15px] font-bold text-black">
                     Technical & Organisational Security Measures (TOMs) & TSP Status
                   </h4>
-                  <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-xs">
+                  <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3 text-sm">
                     {record.tspStatus && (
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-500 font-medium">TSP Registration Status:</span>
+                        <span className="text-black">TSP Registration Status:</span>
                         <span
-                          className={`font-bold px-2 py-0.5 rounded text-xs ${
+                          className={` px-2 py-0.5 rounded text-sm ${
                             record.tspStatus === 'Yes'
                               ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                               : record.tspStatus === 'Pending'
@@ -840,21 +831,21 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                               : 'bg-slate-200 text-slate-800'
                           }`}
                         >
-                          {record.tspStatus === 'Pending' && <Clock className="w-3 h-3 text-amber-800 inline-block mr-1" />}
+                          {record.tspStatus === 'Pending' && <Clock className="w-3 h-3 text-black inline-block mr-1" />}
                           {record.tspStatus}
                         </span>
                       </div>
                     )}
 
                     {record.tspStatus === 'N/A' && record.tspJustification && (
-                      <div className="p-2.5 bg-purple-50/70 rounded-md border border-purple-200 text-purple-900">
-                        <span className="text-[10px] uppercase font-bold text-purple-950 block">TSP Justification</span>
-                        <p className="text-xs text-purple-900 italic mt-0.5">{record.tspJustification}</p>
+                      <div className="p-2.5 bg-purple-50/70 rounded-md border border-purple-200 text-black">
+                        <span className="block text-[15px] font-bold text-black">TSP Justification</span>
+                        <p className="text-sm text-black mt-0.5">{record.tspJustification}</p>
                       </div>
                     )}
 
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                      <span className="block mb-1 text-[15px] font-bold text-black">
                         Documented Security Controls (TOMs)
                       </span>
                       {record.toms && record.toms.length > 0 ? (
@@ -862,7 +853,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                           {record.toms.map((tom: string) => (
                             <span
                               key={tom}
-                              className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold text-[11px]"
+                              className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 text-sm"
                             >
                               {tom}
                               {tom === 'Other' && record.tomsOther && ` (${record.tomsOther})`}
@@ -870,7 +861,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                           ))}
                         </div>
                       ) : (
-                        <span className="text-slate-400 italic">No TOMs documented directly on this record.</span>
+                        <span className="text-black">No TOMs documented directly on this record.</span>
                       )}
                     </div>
                   </div>
@@ -880,7 +871,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               {/* Tags / Categories Chips */}
               {type !== 'processingActivities' && record.tags && record.tags.length > 0 && (
                 <div>
-                  <h4 className="font-semibold uppercase text-slate-400 tracking-wider text-[10px] mb-1.5">
+                  <h4 className="mb-1.5 text-[15px] font-bold text-black">
                     Categorization Tags
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
@@ -896,25 +887,25 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
 
 
           {activeTab === 'related' && type === 'processingActivities' && (
-            <div className="space-y-6 text-xs">
+            <div className="space-y-6 text-sm">
               {relatedSections.map(section => {
                 const SectionIcon = section.icon;
                 const total = section.groups.reduce((sum, g) => sum + g.items.length, 0);
                 return (
                   <div key={section.title} className="space-y-2">
-                    <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <h4 className="flex items-center gap-1.5 text-[15px] font-bold text-black">
                       <SectionIcon className={`w-3.5 h-3.5 ${section.iconClass}`} />
                       {section.title} ({total})
                     </h4>
                     {section.groups.map(group => (
                       <div key={group.label || 'items'} className="space-y-1.5">
                         {group.label && (
-                          <span className="block text-[11px] font-semibold text-slate-600">
+                          <span className="block text-[15px] font-bold text-black">
                             {group.label} ({group.items.length})
                           </span>
                         )}
                         {group.items.length === 0 ? (
-                          <p className="text-slate-400 italic">None linked.</p>
+                          <p className="text-black">None linked.</p>
                         ) : (
                           <div className="space-y-1">
                             {group.items.map((item: any) => (
@@ -924,8 +915,8 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                                 onClick={() => setSelectedRecord({ id: item.id, type: group.type })}
                                 className="w-full p-2.5 rounded bg-white border border-slate-200 hover:border-indigo-300 transition cursor-pointer flex items-center gap-2 text-left"
                               >
-                                <span className="font-mono text-[11px] font-bold text-slate-500">{item.id}</span>
-                                <span className="font-semibold text-slate-800">{item.name}</span>
+                                <span className="text-sm text-black">{item.id}</span>
+                                <span className="text-black">{item.name}</span>
                               </button>
                             ))}
                           </div>
@@ -939,33 +930,35 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
           )}
 
           {activeTab === 'flaggedRisks' && type === 'processingActivities' && (
-            <div className="space-y-6 text-xs">
-              <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-4">
-                <h4 className="font-bold text-slate-900 text-xs">Personal data</h4>
-                <div>
-                  <span className="block text-[11px] font-bold text-slate-900 mb-1">Restricted categories of data</span>
-                  {restrictedRows.length === 0 ? (
-                    <p className="text-slate-400 italic">No restricted categories of data selected.</p>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
-                      {restrictedRows.map(row => (
-                        <div key={row.name} className="flex items-center justify-between gap-3 p-2.5 rounded border border-rose-300 bg-rose-50">
-                          <span className="font-semibold text-rose-900">{row.name}</span>
-                          <span className="text-[11px] text-rose-800 text-right">{row.subjects.join(', ')}</span>
-                        </div>
-                      ))}
+            <div className="space-y-6">
+              {restrictedRows.length === 0 && paRetentionType !== 'None' ? (
+                <p className="text-sm text-black">This processing activity does not currently flag any high risks.</p>
+              ) : (
+                <>
+                  {restrictedRows.length > 0 && (
+                    <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3">
+                      <span className="block text-[15px] text-black">Restricted categories of data</span>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
+                        {restrictedRows.map(row => (
+                          <div key={row.name} className="flex items-center justify-between gap-3 p-2.5 rounded border border-rose-300 bg-rose-50">
+                            <span className="text-sm font-bold text-black">{row.name}</span>
+                            <span className="text-sm text-black text-right">{row.subjects.join(', ')}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
-                </div>
-              </div>
-              {paRetentionType === 'None' && (
-                <div className="bg-white p-4 rounded-lg border border-rose-300 space-y-2">
-                  <h4 className="font-bold text-slate-900 text-xs">Data retention status</h4>
-                  <p className="text-rose-700 font-medium">No defined data retention policy.</p>
-                </div>
+                  {paRetentionType === 'None' && (
+                    <div className="bg-white p-4 rounded-lg border border-rose-300 space-y-2">
+                      <span className="block text-[15px] text-black">Data retention status</span>
+                      <p className="text-sm font-bold text-black">No defined data retention policy.</p>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
+
           {activeTab === 'dataFlow' && type === 'processingActivities' && (
             <div className="space-y-6">
               <ActivityTransferChart
@@ -983,7 +976,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
           <button
             type="button"
             onClick={() => setSelectedRecord(null)}
-            className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100"
+            className="px-3 py-1.5 rounded border border-slate-300 text-sm text-black bg-white hover:bg-slate-100"
           >
             Close
           </button>
@@ -996,7 +989,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
                   deleteRecord(type, id);
                 }
               }}
-              className="px-4 py-1.5 rounded bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded bg-rose-600 text-white text-sm hover:bg-rose-700 flex items-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Delete Record
@@ -1007,7 +1000,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
               setSelectedRecord(null);
               onEditRecord(type, id);
             }}
-              className="px-4 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 flex items-center gap-1.5"
             >
               <Edit className="w-3.5 h-3.5" />
               Edit Record

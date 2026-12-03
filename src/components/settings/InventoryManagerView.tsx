@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { usePrivacyData } from '../../context/PrivacyDataContext';
+import { useUserSettings } from '../../context/UserSettingsContext';
 import { InventoryType } from '../../types/privacy';
 import { InventoryOption, validateInventoryOptions } from '../../types/inventoryConfig';
 
@@ -26,6 +27,7 @@ const makeOptionId = (groupKey: string, value: string) =>
   `${groupKey}-${value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Date.now()}`;
 
 export const InventoryManagerView: React.FC = () => {
+  const { formatDateTime } = useUserSettings();
   const {
     inventoryConfig,
     configurationAuditLog,
@@ -356,7 +358,7 @@ export const InventoryManagerView: React.FC = () => {
                       </span>
                       <span className="text-slate-500"> — {entry.details}</span>
                       <span className="block text-[10px] text-slate-400">
-                        {new Date(entry.timestamp).toLocaleString()} · {entry.user}
+                        {formatDateTime(entry.timestamp) ?? '—'} · {entry.user}
                       </span>
                     </div>
                   </div>

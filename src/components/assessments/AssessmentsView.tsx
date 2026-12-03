@@ -1,20 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileCheck, Plus, Search, Trash2 } from 'lucide-react';
 import { usePrivacyData } from '../../context/PrivacyDataContext';
+import { useUserSettings } from '../../context/UserSettingsContext';
 import { ASSESSMENT_STATUSES, AssessmentStatus } from '../../types/assessment';
 import { evaluateAssessment } from '../../utils/assessmentReview';
 import { EmptyState } from '../common/EmptyState';
 import { AssessmentStatusBadge } from './assessmentUi';
 import { AssessmentWizard } from './AssessmentWizard';
 
-const formatDate = (iso: string) => {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-};
 
 export const AssessmentsView: React.FC = () => {
+  const { formatDate } = useUserSettings();
   const { privacyAssessments, processingActivities, deleteAssessment, assessmentToOpen, setAssessmentToOpen } = usePrivacyData();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<AssessmentStatus | 'all'>('all');
@@ -167,7 +163,7 @@ export const AssessmentsView: React.FC = () => {
                           <span className="text-[11px] text-slate-400">No flags</span>
                         )}
                       </td>
-                      <td className="p-3.5 text-slate-500">{formatDate(assessment.lastModifiedDate)}</td>
+                      <td className="p-3.5 text-slate-500">{formatDate(assessment.lastModifiedDate) ?? '—'}</td>
                       <td className="p-3.5">
                         <button
                           type="button"

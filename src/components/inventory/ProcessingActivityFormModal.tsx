@@ -745,17 +745,6 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
         description: 'Provide an operational summary of data processing context.',
       });
     }
-    if (!formData.owner || !formData.owner.trim()) {
-      errors.push({
-        id: 'err-owner',
-        type: 'ERROR',
-        step: 1,
-        stepName: 'Overview',
-        field: 'Business Process Owner',
-        message: 'Business Process Owner is missing',
-        description: 'Assign a business lead or data steward as the record owner.',
-      });
-    }
 
     // Step 2: Role
     if (!formData.role) {
@@ -976,7 +965,7 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
     let score = 0;
     if (formData.name?.trim()) score += 15;
     if (formData.description?.trim()) score += 15;
-    if (formData.owner?.trim()) score += 10;
+    if (formData.dataProtectionContact?.trim()) score += 10;
     if (formData.role) score += 10;
     if (formData.purpose) score += 10;
     if (formData.dataSubjectCategories?.length) score += 15;
@@ -1179,10 +1168,10 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
 
                 <div>
                   <TextField
-                    label="Business Process Owner / Lead"
-                    placeholder="e.g., Sarah Jenkins (VP HR)"
-                    value={formData.owner || ''}
-                    onChange={e => setFormData({ ...formData, owner: e.target.value })}
+                    label="Data Protection Contact"
+                    placeholder="e.g., dpo@company.com or Legal/Privacy Office"
+                    value={formData.dataProtectionContact || ''}
+                    onChange={e => setFormData({ ...formData, dataProtectionContact: e.target.value })}
                   />
                 </div>
               </div>
@@ -1290,13 +1279,6 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <TextField
-                      label="Data Protection Contact"
-                      placeholder="e.g., dpo@company.com or Legal/Privacy Office"
-                      value={formData.dataProtectionContact || ''}
-                      onChange={e => setFormData({ ...formData, dataProtectionContact: e.target.value })}
-                    />
-
-                    <TextField
                       label="Controller Contact Details"
                       multiline
                       rows={2}
@@ -1336,13 +1318,6 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <TextField
-                      label="Data Protection Contact"
-                      placeholder="e.g., privacy-processor@company.com"
-                      value={formData.dataProtectionContact || ''}
-                      onChange={e => setFormData({ ...formData, dataProtectionContact: e.target.value })}
-                    />
-
                     <TextField
                       label="Processor and Controller Details"
                       multiline
@@ -2349,8 +2324,8 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
                     <span className="text-slate-900">{formData.name || 'N/A'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 font-normal">Owner: </span>
-                    <span className="text-slate-800">{formData.owner || 'Unassigned'}</span>
+                    <span className="text-slate-500 font-normal">Data Protection Contact: </span>
+                    <span className="text-slate-800">{formData.dataProtectionContact || 'Unassigned'}</span>
                   </div>
                   <div>
                     <span className="text-slate-500 font-normal">Role: </span>

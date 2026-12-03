@@ -128,6 +128,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCreateModal }) => {
         return 'Legal Entities Inventory';
       case 'inventory-manager':
         return 'Administration / Inventory Manager';
+      case 'user-settings':
+        return 'Administration / User Settings';
       case 'privacyAssessments':
       case 'future-assessments':
         return 'Privacy Assessments';

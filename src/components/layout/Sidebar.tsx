@@ -252,6 +252,21 @@ export const Sidebar: React.FC = () => {
             <Settings className={`${collapsed ? 'w-[22.5px] h-[22.5px]' : 'w-[18px] h-[18px]'} shrink-0`} />
             {!collapsed && <span>Inventory Manager</span>}
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveNav('user-settings')}
+            title="User Settings"
+            className={`w-full flex items-center rounded-md text-[15.75px] transition font-medium mt-1 ${
+              collapsed ? 'justify-center px-2 py-[11.5px]' : 'gap-3 px-3 py-2'
+            } ${
+              activeNav === 'user-settings'
+                ? 'bg-[#c8102e] text-[#ffffff] font-semibold'
+                : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'
+            }`}
+          >
+            <Settings className={`${collapsed ? 'w-[22.5px] h-[22.5px]' : 'w-[18px] h-[18px]'} shrink-0`} />
+            {!collapsed && <span>User Settings</span>}
+          </button>
         </div>
       </div>
 
