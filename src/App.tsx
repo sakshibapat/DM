@@ -62,6 +62,7 @@ const MainAppContent: React.FC = () => {
     ) {
       return (
         <InventoryListView
+          key={activeNav}
           inventoryType={activeNav as InventoryType}
           onOpenCreateModal={handleOpenCreateModal}
           onEditRecord={handleOpenEditModal}

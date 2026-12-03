@@ -10,8 +10,6 @@ import {
   Trash2,
   SlidersHorizontal,
   Columns3,
-  LayoutGrid,
-  Table as TableIcon,
   Network,
   Download,
   CheckCircle2,
@@ -59,6 +57,128 @@ interface InventoryListViewProps {
   onEditRecord: (type: InventoryType, id: string) => void;
 }
 
+type NonProcessingInventoryType = Exclude<InventoryType, 'processingActivities'>;
+type InventoryColumnDef = { id: string; label: string; defaultVisible: boolean };
+type TypeFilterField = { key: string; label: string; options: { value: string; label: string }[] };
+
+const INVENTORY_COLUMN_STORAGE_KEY = 'trimble-privacy-inventory-table-columns-v1';
+
+const INVENTORY_NOUNS: Record<InventoryType, string> = {
+  processingActivities: 'Processing Activities',
+  tspReferences: 'TSP Products',
+  assets: 'Assets',
+  vendors: 'Vendors',
+  entities: 'Legal Entities',
+};
+
+const INVENTORY_COLUMNS: Record<NonProcessingInventoryType, InventoryColumnDef[]> = {
+  tspReferences: [
+    { id: 'id', label: 'ID', defaultVisible: true },
+    { id: 'name', label: 'TSP Product Name', defaultVisible: true },
+    { id: 'category', label: 'Category', defaultVisible: true },
+    { id: 'version', label: 'Version / Plan', defaultVisible: true },
+    { id: 'linkedAssets', label: 'Linked Assets', defaultVisible: true },
+    { id: 'status', label: 'Status', defaultVisible: true },
+    { id: 'updated', label: 'Last Updated', defaultVisible: true },
+  ],
+  assets: [
+    { id: 'id', label: 'ID', defaultVisible: true },
+    { id: 'name', label: 'Asset Name', defaultVisible: true },
+    { id: 'assetType', label: 'Type', defaultVisible: true },
+    { id: 'managingOrg', label: 'Managing Organisation', defaultVisible: false },
+    { id: 'hostingType', label: 'Hosting Type', defaultVisible: true },
+    { id: 'hostingProvider', label: 'Hosting Provider', defaultVisible: false },
+    { id: 'location', label: 'Primary Location', defaultVisible: true },
+    { id: 'itOwner', label: 'IT Owner', defaultVisible: true },
+    { id: 'linkedActivities', label: 'Linked Activities', defaultVisible: true },
+    { id: 'status', label: 'Status', defaultVisible: true },
+    { id: 'updated', label: 'Last Updated', defaultVisible: true },
+  ],
+  vendors: [
+    { id: 'id', label: 'ID', defaultVisible: true },
+    { id: 'name', label: 'Vendor Name', defaultVisible: true },
+    { id: 'dpaStatus', label: 'DPA Status', defaultVisible: true },
+    { id: 'headquarters', label: 'Headquarters', defaultVisible: true },
+    { id: 'certifications', label: 'Certifications', defaultVisible: true },
+    { id: 'status', label: 'Status', defaultVisible: true },
+    { id: 'updated', label: 'Last Updated', defaultVisible: true },
+  ],
+  entities: [
+    { id: 'id', label: 'ID', defaultVisible: true },
+    { id: 'name', label: 'Entity Name', defaultVisible: true },
+    { id: 'registrationNumber', label: 'LE #', defaultVisible: true },
+    { id: 'location', label: 'Primary Operating Location', defaultVisible: true },
+    { id: 'contact', label: 'Representative Contact', defaultVisible: true },
+    { id: 'status', label: 'Status', defaultVisible: true },
+    { id: 'updated', label: 'Last Updated', defaultVisible: true },
+  ],
+};
+
+function defaultInventoryColumns(type: NonProcessingInventoryType): Record<string, boolean> {
+  return INVENTORY_COLUMNS[type].reduce<Record<string, boolean>>((acc, column) => {
+    acc[column.id] = column.defaultVisible;
+    return acc;
+  }, {});
+}
+
+function loadInventoryColumnsByType(): Record<string, Record<string, boolean>> {
+  let parsed: Record<string, Record<string, boolean>> = {};
+  try {
+    parsed = JSON.parse(localStorage.getItem(INVENTORY_COLUMN_STORAGE_KEY) || '{}');
+  } catch {
+    parsed = {};
+  }
+  const result: Record<string, Record<string, boolean>> = {};
+  (Object.keys(INVENTORY_COLUMNS) as NonProcessingInventoryType[]).forEach(type => {
+    const defaults = defaultInventoryColumns(type);
+    const saved = parsed[type] || {};
+    INVENTORY_COLUMNS[type].forEach(column => {
+      if (typeof saved[column.id] === 'boolean') defaults[column.id] = saved[column.id];
+    });
+    result[type] = defaults;
+  });
+  return result;
+}
+
+const toOptions = (values: string[]) => values.map(value => ({ value, label: value }));
+
+const recordOptions = (records: any[]) =>
+  records.map((item: any) => ({ value: item.id, label: item.name ? `${item.id} - ${item.name}` : item.id }));
+
+function matchesTypeFilter(key: string, value: string, record: any): boolean {
+  switch (key) {
+    case 'tspCategory':
+      return record.category === value;
+    case 'tspStatus':
+      return record.tspStatus === value;
+    case 'toms':
+      return Array.isArray(record.toms) && record.toms.includes(value);
+    case 'linkedAsset':
+      return Array.isArray(record.assetIds) && record.assetIds.includes(value);
+    case 'assetType':
+      return record.assetType === value;
+    case 'managingOrg':
+      return record.managingOrganisation === value;
+    case 'hostingType':
+      return record.hostingType === value;
+    case 'dataClassification':
+      return record.dataClassification === value;
+    case 'primaryLocation':
+      return (record.primaryHostingLocation || record.hostingLocation) === value;
+    case 'linkedActivity':
+      return Array.isArray(record.processingActivityIds) && record.processingActivityIds.includes(value);
+    case 'dpaStatus':
+      return record.dpaStatus === value;
+    case 'headquarters':
+      return record.headquarters === value;
+    case 'certification':
+      return Array.isArray(record.securityCertifications) && record.securityCertifications.includes(value);
+    case 'jurisdiction':
+      return record.jurisdiction === value;
+    default:
+      return true;
+  }
+}
 const PA_TABLE_COLUMN_STORAGE_KEY = 'trimble-privacy-pa-table-columns-v1';
 
 type ProcessingActivityColumnId =
@@ -140,7 +260,8 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [riskFilter, setRiskFilter] = useState<string>('all');
   const [attentionOnlyFilter, setAttentionOnlyFilter] = useState(false);
-  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [inventoryColumnsByType, setInventoryColumnsByType] = useState<Record<string, Record<string, boolean>>>(loadInventoryColumnsByType);
+  const [typeFilters, setTypeFilters] = useState<Record<string, string>>({});
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [tableOptionsOpen, setTableOptionsOpen] = useState(false);
@@ -182,6 +303,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
     setFilterRetentionStatus('all');
     setFilterTOM('all');
     setFilterOwner('all');
+    setTypeFilters({});
   };
 
   const isAnyFilterActive = useMemo(() => {
@@ -203,10 +325,12 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
       filterSafeguard !== 'all' ||
       filterRetentionStatus !== 'all' ||
       filterTOM !== 'all' ||
-      filterOwner !== 'all'
+      filterOwner !== 'all' ||
+      Object.values(typeFilters).some(value => value !== 'all')
     );
   }, [
     searchQuery,
+    typeFilters,
     statusFilter,
     roleFilter,
     riskFilter,
@@ -478,6 +602,11 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
         matchesOwner = o.toLowerCase() === filterOwner.toLowerCase();
       }
 
+      // 19. Inventory-specific Advanced Filters
+      const matchesTypeFilters = Object.entries(typeFilters).every(
+        ([key, value]: [string, string]) => value === 'all' || matchesTypeFilter(key, value, record),
+      );
+
       return (
         matchesText &&
         matchesStatus &&
@@ -496,7 +625,8 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
         matchesSafeguard &&
         matchesRetentionStatus &&
         matchesTOM &&
-        matchesOwner
+        matchesOwner &&
+        matchesTypeFilters
       );
     });
 
@@ -516,6 +646,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
     return list;
   }, [
     currentRecords,
+    typeFilters,
     searchQuery,
     globalSearchQuery,
     statusFilter,
@@ -593,6 +724,101 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
     updatePaColumns({ ...paColumns, [columnId]: !paColumns[columnId] });
   };
 
+  const setTypeFilter = (key: string, value: string) => {
+    setTypeFilters(prev => ({ ...prev, [key]: value }));
+  };
+
+  const inventoryColumnVisibility: Record<string, boolean> =
+    inventoryType === 'processingActivities'
+      ? {}
+      : inventoryColumnsByType[inventoryType] ?? defaultInventoryColumns(inventoryType);
+
+  const visibleInventoryColumns: InventoryColumnDef[] =
+    inventoryType === 'processingActivities'
+      ? []
+      : INVENTORY_COLUMNS[inventoryType].filter(column => inventoryColumnVisibility[column.id]);
+
+  const toggleInventoryColumn = (columnId: string) => {
+    if (inventoryType === 'processingActivities') return;
+    const current = inventoryColumnsByType[inventoryType] ?? defaultInventoryColumns(inventoryType);
+    const updated = { ...inventoryColumnsByType, [inventoryType]: { ...current, [columnId]: !current[columnId] } };
+    setInventoryColumnsByType(updated);
+    localStorage.setItem(INVENTORY_COLUMN_STORAGE_KEY, JSON.stringify(updated));
+  };
+
+  const resetTableOptions = () => {
+    if (inventoryType === 'processingActivities') {
+      updatePaColumns(defaultProcessingActivityColumns());
+      return;
+    }
+    const updated = { ...inventoryColumnsByType, [inventoryType]: defaultInventoryColumns(inventoryType) };
+    setInventoryColumnsByType(updated);
+    localStorage.setItem(INVENTORY_COLUMN_STORAGE_KEY, JSON.stringify(updated));
+  };
+
+  const tableOptionItems: { id: string; label: string; checked: boolean; onToggle: () => void }[] =
+    inventoryType === 'processingActivities'
+      ? PROCESSING_ACTIVITY_COLUMNS.map(column => ({
+          id: column.id,
+          label: column.label,
+          checked: paColumns[column.id],
+          onToggle: () => togglePaColumn(column.id),
+        }))
+      : INVENTORY_COLUMNS[inventoryType].map(column => ({
+          id: column.id,
+          label: column.label,
+          checked: Boolean(inventoryColumnVisibility[column.id]),
+          onToggle: () => toggleInventoryColumn(column.id),
+        }));
+
+  const headquartersValues: string[] = vendors.map((vendor: any) => String(vendor.headquarters ?? '')).filter(Boolean);
+  const headquartersOptions = toOptions(Array.from(new Set(headquartersValues)).sort());
+
+  // Options = configured values plus any values already present in the records, so filters match the data
+  const optionsWithData = (configured: string[], records: any[], read: (record: any) => unknown) => {
+    const values = new Set<string>(configured);
+    records.forEach(record => {
+      const value = read(record);
+      (Array.isArray(value) ? value : [value]).forEach(item => {
+        if (typeof item === 'string' && item.trim()) values.add(item);
+      });
+    });
+    return toOptions(Array.from(values));
+  };
+
+  const typeFilterFieldsByType: Record<NonProcessingInventoryType, TypeFilterField[]> = {
+    tspReferences: [
+      { key: 'tspCategory', label: 'TSP Category', options: optionsWithData(getConfiguredOptions('tspReferences', 'categories'), tspReferences, r => r.category) },
+      { key: 'tspStatus', label: 'TSP Registration Status', options: optionsWithData(getConfiguredOptions('tspReferences', 'tspStatuses'), tspReferences, r => r.tspStatus) },
+      { key: 'toms', label: 'Security Measures (TOMs)', options: optionsWithData(getConfiguredOptions('tspReferences', 'toms'), tspReferences, r => r.toms) },
+      { key: 'linkedAsset', label: 'Linked Asset', options: recordOptions(assets) },
+    ],
+    assets: [
+      { key: 'assetType', label: 'Asset Type', options: optionsWithData(getConfiguredOptions('assets', 'assetTypes'), assets, r => r.assetType) },
+      { key: 'managingOrg', label: 'Managing Organisation', options: optionsWithData(getConfiguredOptions('assets', 'managingOrganisations'), assets, r => r.managingOrganisation) },
+      { key: 'hostingType', label: 'Hosting Type', options: optionsWithData(getConfiguredOptions('assets', 'hostingTypes'), assets, r => r.hostingType) },
+      { key: 'dataClassification', label: 'Data Classification', options: optionsWithData(getConfiguredOptions('assets', 'classifications'), assets, r => r.dataClassification) },
+      { key: 'primaryLocation', label: 'Primary Location', options: optionsWithData(getConfiguredOptions('assets', 'locations'), assets, r => r.primaryHostingLocation || r.hostingLocation) },
+      { key: 'toms', label: 'Security Measures (TOMs)', options: optionsWithData(getConfiguredOptions('assets', 'toms'), assets, r => r.toms) },
+      { key: 'linkedActivity', label: 'Linked Processing Activity', options: recordOptions(processingActivities) },
+    ],
+    vendors: [
+      { key: 'dpaStatus', label: 'DPA Status', options: optionsWithData(getConfiguredOptions('vendors', 'dpaStatuses'), vendors, r => r.dpaStatus) },
+      { key: 'headquarters', label: 'Headquarters', options: headquartersOptions },
+      { key: 'certification', label: 'Certification', options: optionsWithData(getConfiguredOptions('vendors', 'certifications'), vendors, r => r.securityCertifications) },
+      { key: 'tspStatus', label: 'TSP Registration Status', options: optionsWithData(getConfiguredOptions('vendors', 'tspStatuses'), vendors, r => r.tspStatus) },
+      { key: 'toms', label: 'Security Measures (TOMs)', options: optionsWithData(getConfiguredOptions('vendors', 'toms'), vendors, r => r.toms) },
+    ],
+    entities: [
+      { key: 'jurisdiction', label: 'Jurisdiction', options: optionsWithData(getConfiguredOptions('entities', 'jurisdictions'), entities, r => r.jurisdiction) },
+      { key: 'tspStatus', label: 'TSP Registration Status', options: optionsWithData(getConfiguredOptions('entities', 'tspStatuses'), entities, r => r.tspStatus) },
+      { key: 'toms', label: 'Security Measures (TOMs)', options: optionsWithData(getConfiguredOptions('entities', 'toms'), entities, r => r.toms) },
+    ],
+  };
+
+  const typeFilterFields: TypeFilterField[] =
+    inventoryType === 'processingActivities' ? [] : typeFilterFieldsByType[inventoryType];
+
   const { formatDate } = useUserSettings();
   const missingMark = (
     <span
@@ -601,6 +827,111 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
       className="inline-block w-3 h-0.5 rounded-full bg-slate-300 align-middle"
     />
   );
+
+  const plainCell = (key: string, value: any) => (
+    <td key={key} className="p-3.5 text-black whitespace-normal">
+      {value === undefined || value === null || value === '' ? missingMark : value}
+    </td>
+  );
+
+  const renderInventoryCell = (columnId: string, record: any, relations: ReturnType<typeof getRelatedRecords>) => {
+    switch (columnId) {
+      case 'id':
+        return (
+          <td key={columnId} className="p-3.5 whitespace-nowrap">
+            {record.id ? (
+              <span className="font-mono text-sm font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                {record.id}
+              </span>
+            ) : (
+              missingMark
+            )}
+          </td>
+        );
+      case 'name':
+        return (
+          <td key={columnId} className="p-3.5 min-w-[240px] whitespace-normal">
+            {record.name?.trim() ? (
+              <button
+                type="button"
+                onClick={() => setSelectedRecord({ id: record.id, type: inventoryType })}
+                className="text-black hover:text-indigo-600 text-left whitespace-normal block w-full"
+                title={record.name}
+              >
+                {record.name}
+              </button>
+            ) : (
+              missingMark
+            )}
+          </td>
+        );
+      case 'status':
+        return (
+          <td key={columnId} className="p-3.5 whitespace-nowrap">
+            {record.status ? <StatusBadge status={record.status} /> : missingMark}
+          </td>
+        );
+      case 'updated':
+        return (
+          <td key={columnId} className="p-3.5 text-black whitespace-nowrap">
+            {formatDate(record.lastModifiedDate) ?? missingMark}
+          </td>
+        );
+      case 'category':
+        return plainCell(columnId, record.category);
+      case 'version':
+        return plainCell(columnId, record.versionOrPlan);
+      case 'linkedAssets':
+        return plainCell(columnId, relations.assets.length);
+      case 'assetType':
+        return plainCell(columnId, record.assetType);
+      case 'managingOrg':
+        return plainCell(columnId, record.managingOrganisation);
+      case 'hostingType':
+        return plainCell(columnId, record.hostingType);
+      case 'hostingProvider':
+        return plainCell(columnId, record.hostingProvider);
+      case 'location':
+        return plainCell(
+          columnId,
+          inventoryType === 'entities'
+            ? record.address || record.jurisdiction
+            : record.primaryHostingLocation || record.hostingLocation,
+        );
+      case 'itOwner':
+        return plainCell(columnId, record.itOwner || record.owner);
+      case 'linkedActivities':
+        return plainCell(columnId, relations.processingActivities.length);
+      case 'dpaStatus':
+        return (
+          <td key={columnId} className="p-3.5 whitespace-nowrap">
+            {record.dpaStatus ? <DpaStatusBadge dpaStatus={record.dpaStatus} /> : missingMark}
+          </td>
+        );
+      case 'headquarters':
+        return plainCell(columnId, record.headquarters);
+      case 'certifications':
+        return (
+          <td key={columnId} className="p-3.5 whitespace-normal">
+            {(record.securityCertifications || []).length > 0 ? (
+              <div className="flex flex-wrap gap-1">
+                {(record.securityCertifications || []).slice(0, 2).map((cert: string) => (
+                  <TagChip key={cert} label={cert} />
+                ))}
+              </div>
+            ) : (
+              missingMark
+            )}
+          </td>
+        );
+      case 'registrationNumber':
+        return plainCell(columnId, record.registrationNumber);
+      case 'contact':
+        return plainCell(columnId, record.dpoContact);
+      default:
+        return null;
+    }
+  };
 
   const renderProcessingActivityCell = (columnId: ProcessingActivityColumnId, record: any, relations: ReturnType<typeof getRelatedRecords>) => {
     switch (columnId) {
@@ -710,7 +1041,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
   };
 
   return (
-    <div className={`p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-200 ${inventoryType === 'processingActivities' || viewMode === 'table' ? 'h-full flex flex-col' : ''}`}>
+    <div className={`p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-200 $h-full flex flex-col`}>
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div className="flex items-center gap-3">
@@ -749,50 +1080,31 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
       {/* Filter & Toolbar Row */}
       <div className="flex flex-col lg:flex-row lg:items-start gap-3 bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs">
         {/* Search, status, role, sort, table options and advanced filters */}
-        <div className={`items-start gap-2 flex-1 min-w-0 ${inventoryType === 'processingActivities' ? 'grid grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,2fr)]' : 'flex flex-wrap'}`}>
+        <div className={`items-start gap-2 flex-1 min-w-0 grid ${inventoryType === 'processingActivities' ? 'grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,2fr)]' : 'grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,2fr)]'}`}>
           {/* Search Box */}
-          <div className="relative flex-1 min-w-[120px]">
+          <div className="relative min-w-0">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-black pointer-events-none" />
             <input
               type="text"
-              placeholder={inventoryType === 'processingActivities' ? 'Search Processing Activities...' : `Search ${metadata.title}...`}
+              placeholder={`Search ${INVENTORY_NOUNS[inventoryType]}...`}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full h-8 pl-8 pr-3 text-sm rounded border border-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-600"
             />
           </div>
 
-          {/* Status Filters */}
-          {inventoryType === 'processingActivities' ? (
-            <select
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              aria-label="Status"
-              className="flex-1 min-w-0 bg-white border border-slate-300 text-black h-8 text-sm rounded px-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-600"
-            >
-              <option value="all">All Status</option>
-              {configuredStatuses.map(status => (
-                <option key={status} value={status}>{status}</option>
-              ))}
-            </select>
-          ) : (
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md text-sm h-8">
-              {['all', ...configuredStatuses].map(status => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setStatusFilter(status)}
-                  className={`px-2.5 py-1 rounded transition ${
-                    statusFilter === status
-                      ? 'bg-white text-black shadow-2xs'
-                      : 'text-black hover:text-slate-900'
-                  }`}
-                >
-                  {status === 'all' ? 'All Status' : status}
-                </button>
-              ))}
-            </div>
-          )}
+          {/* Status Filter (shared with the Advanced Filters panel) */}
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+            aria-label="Status"
+            className="w-full min-w-0 bg-white border border-slate-300 text-black h-8 text-sm rounded px-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-600"
+          >
+            <option value="all">All Status</option>
+            {configuredStatuses.map(status => (
+              <option key={status} value={status}>{status}</option>
+            ))}
+          </select>
 
           {/* Processing Activity Specific Role Filter */}
           {inventoryType === 'processingActivities' && (
@@ -800,7 +1112,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               value={roleFilter}
               onChange={e => setRoleFilter(e.target.value)}
               aria-label="Role"
-              className="flex-1 min-w-0 bg-white border border-slate-300 text-black h-8 text-sm rounded px-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-600"
+              className="w-full min-w-0 bg-white border border-slate-300 text-black h-8 text-sm rounded px-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-600"
             >
               <option value="all">All Roles</option>
               {configuredRoles.map(role => (
@@ -810,7 +1122,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
           )}
 
           {/* Sort Selector */}
-          <div className="flex-1 min-w-0 flex items-center gap-0.5 h-8 pl-1.5 pr-0.5 rounded border border-slate-200 bg-slate-50">
+          <div className="min-w-0 flex items-center gap-0.5 h-8 pl-1.5 pr-0.5 rounded border border-slate-200 bg-slate-50">
             <span className="text-sm text-black whitespace-nowrap">Sort:</span>
             <select
               value={sortBy}
@@ -819,7 +1131,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
             >
               <option value="id">ID</option>
               <option value="name">Name</option>
-              <option value="role">Role</option>
+              {inventoryType === 'processingActivities' && <option value="role">Role</option>}
               <option value="status">Status</option>
               <option value="lastModifiedDate">Last Updated</option>
             </select>
@@ -834,85 +1146,57 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
             </button>
           </div>
 
-          {/* Processing Activity Table Options */}
-          {inventoryType === 'processingActivities' && (
-            <div className="relative flex-1 min-w-0" ref={tableOptionsRef}>
-              <button
-                type="button"
-                onClick={() => setTableOptionsOpen(open => !open)}
-                aria-expanded={tableOptionsOpen}
-                aria-haspopup="menu"
-                className={`w-full h-8 px-2.5 rounded text-sm transition inline-flex items-center justify-center gap-1.5 border whitespace-nowrap ${
-                  tableOptionsOpen
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-black border-slate-300 hover:bg-slate-50'
-                }`}
+          {/* Table Options (per-inventory column visibility) */}
+          <div className="relative min-w-0" ref={tableOptionsRef}>
+            <button
+              type="button"
+              onClick={() => setTableOptionsOpen(open => !open)}
+              aria-expanded={tableOptionsOpen}
+              aria-haspopup="menu"
+              className={`w-full h-8 px-2.5 rounded text-sm transition inline-flex items-center justify-center gap-1.5 border whitespace-nowrap ${
+                tableOptionsOpen
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-black border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              <Columns3 className="w-3.5 h-3.5" />
+              Table options
+            </button>
+            {tableOptionsOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-1 w-64 rounded-md border border-slate-200 bg-white shadow-lg z-30 p-2"
               >
-                <Columns3 className="w-3.5 h-3.5" />
-                Table options
-              </button>
-              {tableOptionsOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-1 w-64 rounded-md border border-slate-200 bg-white shadow-lg z-30 p-2"
-                >
-                  <p className="px-2 pt-1 pb-2 text-sm uppercase tracking-wider text-black">
-                    Show columns
-                  </p>
-                  {PROCESSING_ACTIVITY_COLUMNS.map(column => (
-                    <label
-                      key={column.id}
-                      className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-black hover:bg-slate-50 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={paColumns[column.id]}
-                        onChange={() => togglePaColumn(column.id)}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                      />
-                      {column.label}
-                    </label>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => updatePaColumns(defaultProcessingActivityColumns())}
-                    className="mt-1 w-full rounded px-2 py-1.5 text-left text-sm text-black hover:bg-indigo-50"
+                <p className="px-2 pt-1 pb-2 text-sm uppercase tracking-wider text-black">
+                  Show columns
+                </p>
+                {tableOptionItems.map(item => (
+                  <label
+                    key={item.id}
+                    className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-black hover:bg-slate-50 cursor-pointer"
                   >
-                    Reset to default preview
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Non-processing-activity view switcher */}
-          {inventoryType !== 'processingActivities' && (
-            <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-50 h-8">
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`p-1 rounded text-sm transition ${
-                  viewMode === 'table' ? 'bg-white text-black shadow-2xs' : 'text-black hover:text-slate-600'
-                }`}
-                title="Table View"
-              >
-                <TableIcon className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`p-1 rounded text-sm transition ${
-                  viewMode === 'grid' ? 'bg-white text-black shadow-2xs' : 'text-black hover:text-slate-600'
-                }`}
-                title="Card Grid View"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+                    <input
+                      type="checkbox"
+                      checked={item.checked}
+                      onChange={item.onToggle}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    {item.label}
+                  </label>
+                ))}
+                <button
+                  type="button"
+                  onClick={resetTableOptions}
+                  className="mt-1 w-full rounded px-2 py-1.5 text-left text-sm text-black hover:bg-indigo-50"
+                >
+                  Reset to default preview
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Advanced Filters Trigger (furthest right) and result count beneath it */}
-          <div className="flex flex-col flex-1 min-w-0 gap-1">
+          <div className="flex flex-col min-w-0 gap-1">
             <button
               type="button"
               onClick={() => setAdvancedFiltersOpen(!advancedFiltersOpen)}
@@ -931,9 +1215,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               )}
             </button>
             <span className="text-right text-xs whitespace-nowrap text-black">
-              {inventoryType === 'processingActivities'
-                ? `Showing ${filteredRecords.length} of ${currentRecords.length} Processing Activities.`
-                : `Showing ${filteredRecords.length} of ${currentRecords.length}.`}
+              {`Showing ${filteredRecords.length} of ${currentRecords.length} ${INVENTORY_NOUNS[inventoryType]}.`}
             </span>
           </div>
         </div>
@@ -975,72 +1257,90 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               </select>
             </div>
 
-            {/* Role (shared with the header role filter, processing activities only) */}
-            {inventoryType === 'processingActivities' && (
-              <div className="space-y-1">
-                <label className="block text-sm uppercase text-black">Role</label>
-                <select
-                  value={roleFilter}
-                  onChange={e => setRoleFilter(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
-                >
-                  <option value="all">All Roles</option>
-                  {configuredRoles.map(role => (
-                    <option key={role} value={role}>{role}</option>
-                  ))}
-                </select>
-              </div>
+            {inventoryType === 'processingActivities' ? (
+              <>
+                {/* Role (shared with the header role filter) */}
+                <div className="space-y-1">
+                  <label className="block text-sm uppercase text-black">Role</label>
+                  <select
+                    value={roleFilter}
+                    onChange={e => setRoleFilter(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
+                  >
+                    <option value="all">All Roles</option>
+                    {configuredRoles.map(role => (
+                      <option key={role} value={role}>{role}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Purpose of Processing */}
+                <div className="space-y-1">
+                  <label className="block text-sm uppercase text-black">Purpose of Processing</label>
+                  <select
+                    value={filterPurpose}
+                    onChange={e => setFilterPurpose(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
+                  >
+                    <option value="all">All Purposes</option>
+                    {configuredPurposes.map(p => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Data Subject Category */}
+                <div className="space-y-1">
+                  <label className="block text-sm uppercase text-black">Data Subject Category</label>
+                  <select
+                    value={filterDataSubject}
+                    onChange={e => setFilterDataSubject(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
+                  >
+                    <option value="all">All Subject Categories</option>
+                    {configuredDataSubjects.map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Personal Data Category */}
+                <div className="space-y-1">
+                  <label className="block text-sm uppercase text-black">Personal Data Category</label>
+                  <select
+                    value={filterDataCategory}
+                    onChange={e => setFilterDataCategory(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
+                  >
+                    <option value="all">All Personal Data Items</option>
+                    {configuredPersonalData.map(item => (
+                      <option key={item} value={item}>{item}</option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            ) : (
+              typeFilterFields.map(field => (
+                <div key={field.key} className="space-y-1">
+                  <label className="block text-sm uppercase text-black">{field.label}</label>
+                  <select
+                    value={typeFilters[field.key] ?? 'all'}
+                    onChange={e => setTypeFilter(field.key, e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
+                  >
+                    <option value="all">All {field.label}</option>
+                    {field.options.map(option => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
+              ))
             )}
-
-            {/* Purpose of Processing */}
-            <div className="space-y-1">
-              <label className="block text-sm uppercase text-black">Purpose of Processing</label>
-              <select
-                value={filterPurpose}
-                onChange={e => setFilterPurpose(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
-              >
-                <option value="all">All Purposes</option>
-                {configuredPurposes.map(p => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Data Subject Category */}
-            <div className="space-y-1">
-              <label className="block text-sm uppercase text-black">Data Subject Category</label>
-              <select
-                value={filterDataSubject}
-                onChange={e => setFilterDataSubject(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
-              >
-                <option value="all">All Subject Categories</option>
-                {configuredDataSubjects.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Personal Data Category */}
-            <div className="space-y-1">
-              <label className="block text-sm uppercase text-black">Personal Data Category</label>
-              <select
-                value={filterDataCategory}
-                onChange={e => setFilterDataCategory(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500"
-              >
-                <option value="all">All Personal Data Items</option>
-                {configuredPersonalData.map(item => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
-              </select>
-            </div>
           </div>
         </div>
       )}
 
-      {/* Main Content: Table or Grid View */}
+      {/* Main Content: Table */}
       {filteredRecords.length === 0 ? (
         <EmptyState
           title={`No ${metadata.title} found`}
@@ -1048,7 +1348,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
           actionLabel="Create Record"
           onAction={() => onOpenCreateModal(inventoryType)}
         />
-      ) : inventoryType === 'processingActivities' || viewMode === 'table' ? (
+      ) : (
         <div className="bg-white rounded-lg border border-slate-200 shadow-2xs flex flex-col flex-1 min-h-0">
           <div className="overflow-auto flex-1 min-h-0 rounded-lg">
             <table className={`w-full text-left text-sm text-black border-collapse ${inventoryType === 'processingActivities' ? 'min-w-[1500px]' : ''}`}>
@@ -1062,60 +1362,13 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
                       className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
                   </th>
-                  {inventoryType === 'processingActivities' ? (
-                    visiblePaColumns.map(column => (
-                      <th key={column.id} className="p-3.5">{column.label}</th>
-                    ))
-                  ) : (
-                    <th className="sticky top-0 z-10 bg-slate-50 p-3.5">{inventoryType === 'entities' ? 'Name' : 'Name & ID'}</th>
-                  )}
-
-                  {/* TSP Specific Columns */}
-                  {inventoryType === 'tspReferences' && (
-                    <>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Category</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Version / Plan</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Linked Assets</th>
-                    </>
-                  )}
-
-                  {/* Asset Specific Columns */}
-                  {inventoryType === 'assets' && (
-                    <>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Type</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Managing Org</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Hosting Type</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Hosting Provider</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Primary Location</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">IT Owner</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Related Processing Activities</th>
-                    </>
-                  )}
-
-                  {/* Vendor Specific Columns */}
-                  {inventoryType === 'vendors' && (
-                    <>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">DPA Status</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Headquarters</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Certifications</th>
-                    </>
-                  )}
-
-                  {/* Entity Specific Columns */}
-                  {inventoryType === 'entities' && (
-                    <>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">LE #</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Primary Operating Location</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Representative Contact</th>
-                    </>
-                  )}
-
-                  {inventoryType !== 'entities' && inventoryType !== 'processingActivities' && (
-                    <>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Status</th>
-                      <th className="sticky top-0 z-10 bg-slate-50 p-3.5">Last Updated</th>
-                    </>
-                  )}
+                  {inventoryType === 'processingActivities'
+                    ? visiblePaColumns.map(column => (
+                        <th key={column.id} className="sticky top-0 z-10 bg-slate-50 p-3.5">{column.label}</th>
+                      ))
+                    : visibleInventoryColumns.map(column => (
+                        <th key={column.id} className="sticky top-0 z-10 bg-slate-50 p-3.5">{column.label}</th>
+                      ))}
                   <th className="sticky top-0 z-10 bg-slate-50 p-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -1138,187 +1391,27 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
                         />
                       </td>
 
-                      {inventoryType === 'processingActivities' &&
-                        visiblePaColumns.map(column => renderProcessingActivityCell(column.id, record, relations))}
+                      {inventoryType === 'processingActivities'
+                        ? visiblePaColumns.map(column => renderProcessingActivityCell(column.id, record, relations))
+                        : visibleInventoryColumns.map(column => renderInventoryCell(column.id, record, relations))}
 
-                      {/* Name & ID */}
-                      {inventoryType !== 'processingActivities' && (
-                      <td className="p-3.5 max-w-xs">
-                        {inventoryType === 'entities' ? (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedRecord({ id: record.id, type: inventoryType })}
-                            className="text-black hover:text-indigo-600 text-left truncate"
-                          >
-                            {record.name}
-                          </button>
-                        ) : (
-                          <>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-xs font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
-                                {record.id}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedRecord({ id: record.id, type: inventoryType })}
-                                className="text-black hover:text-indigo-600 text-left truncate"
-                              >
-                                {record.name}
-                              </button>
-                            </div>
-                            {record.description && (
-                              <p className="text-sm text-black truncate mt-0.5">{record.description}</p>
-                            )}
-                          </>
-                        )}
-                      </td>
-                      )}
-
-                      {/* TSP Specific Fields */}
-                      {inventoryType === 'tspReferences' && (
-                        <>
-                          <td className="p-3.5 text-black">{record.category}</td>
-                          <td className="p-3.5 text-black">{record.versionOrPlan || 'N/A'}</td>
-                          <td className="p-3.5 text-sm text-black">
-                            {relations.assets.length} Linked Assets
-                          </td>
-                        </>
-                      )}
-
-                      {/* Asset Specific Fields */}
-                      {inventoryType === 'assets' && (
-                        <>
-                          <td className="p-3.5 text-black">{record.assetType}</td>
-                          <td className="p-3.5 text-black max-w-[150px] truncate" title={record.managingOrganisation || 'Unassigned'}>
-                            {record.managingOrganisation || 'Unassigned'}
-                          </td>
-                          <td className="p-3.5 text-black truncate max-w-[130px]" title={record.hostingType || 'Unassigned'}>
-                            {record.hostingType || '—'}
-                          </td>
-                          <td className="p-3.5 text-black truncate max-w-[140px]" title={record.hostingProvider || 'Unassigned'}>
-                            {record.hostingProvider || '—'}
-                          </td>
-                          <td className="p-3.5 text-black">
-                            {record.primaryHostingLocation || record.hostingLocation || '—'}
-                          </td>
-                          <td className="p-3.5 text-black">{record.itOwner || record.owner || '—'}</td>
-                          <td className="p-3.5">
-                            {relations.processingActivities.length > 0 ? (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedRecord({ id: record.id, type: 'assets' })}
-                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition border border-indigo-200"
-                              >
-                                <FileText className="w-3 h-3 text-black" />
-                                {relations.processingActivities.length} Linked Activity{relations.processingActivities.length > 1 ? 'ies' : ''}
-                              </button>
-                            ) : (
-                              <span className="text-black text-sm">0 Linked</span>
-                            )}
-                          </td>
-                        </>
-                      )}
-
-                      {/* Vendor Specific Fields */}
-                      {inventoryType === 'vendors' && (
-                        <>
-                          <td className="p-3.5">
-                            <DpaStatusBadge dpaStatus={record.dpaStatus} />
-                          </td>
-                          <td className="p-3.5 text-black">{record.headquarters}</td>
-                          <td className="p-3.5">
-                            <div className="flex flex-wrap gap-1">
-                              {(record.securityCertifications || []).slice(0, 2).map((cert: string) => (
-                                <TagChip key={cert} label={cert} />
-                              ))}
-                            </div>
-                          </td>
-                        </>
-                      )}
-
-                      {/* Entity Specific Fields */}
-                      {inventoryType === 'entities' && (
-                        <>
-                          <td className="p-3.5 text-sm text-black">
-                            {record.registrationNumber || '—'}
-                          </td>
-                          <td className="p-3.5 text-black">
-                            {record.address || record.jurisdiction || '—'}
-                          </td>
-                          <td className="p-3.5 text-black">{record.dpoContact || '—'}</td>
-                        </>
-                      )}
-
-                      {inventoryType !== 'entities' && inventoryType !== 'processingActivities' && (
-                        <>
-                          {/* Status */}
-                          <td className="p-3.5">
-                            <StatusBadge status={record.status} />
-                          </td>
-
-                          {/* Last Updated */}
-                          <td className="p-3.5 text-black text-sm">
-                            {formatDate(record.lastModifiedDate) ?? 'N/A'}
-                          </td>
-                        </>
-                      )}
-
-                      {/* Row Actions */}
                       <td className="p-3.5 text-right relative">
                         <div className="flex items-center justify-end gap-1">
-                          {inventoryType !== 'processingActivities' && (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedRecord({ id: record.id, type: inventoryType })}
-                              className="p-1 rounded text-black hover:text-slate-700 hover:bg-slate-100 transition"
-                              title="View Record Details & Lineage"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                          )}
                           <button
                             type="button"
                             onClick={() => onEditRecord(inventoryType, record.id)}
-                            className={`group p-1 rounded text-black transition ${
-                              inventoryType === 'processingActivities'
-                                ? 'hover:bg-slate-100'
-                                : 'hover:text-indigo-600 hover:bg-indigo-50'
-                            }`}
+                            className="group p-1 rounded text-black hover:bg-slate-100 transition"
                             title="Edit Record"
                           >
-                            <Edit className={inventoryType === 'processingActivities' ? 'w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]' : 'w-3.5 h-3.5'} />
+                            <Edit className="w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]" />
                           </button>
-                          {inventoryType !== 'processingActivities' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleSaveDraftQuick(record.id)}
-                                className="p-1 rounded text-black hover:text-slate-700 hover:bg-slate-100 transition"
-                                title="Save as Draft"
-                              >
-                                <Save className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => duplicateRecord(inventoryType, record.id)}
-                                className="p-1 rounded text-black hover:text-slate-700 hover:bg-slate-100 transition"
-                                title="Duplicate Record"
-                              >
-                                <Copy className="w-3.5 h-3.5" />
-                              </button>
-                            </>
-                          )}
                           <button
                             type="button"
                             onClick={() => setRecordToDelete({ id: record.id, name: record.name })}
-                            className={`group p-1 rounded text-black transition ${
-                              inventoryType === 'processingActivities'
-                                ? 'hover:bg-slate-100'
-                                : 'hover:text-rose-600 hover:bg-rose-50'
-                            }`}
+                            className="group p-1 rounded text-black hover:bg-slate-100 transition"
                             title="Delete Record"
                           >
-                            <Trash2 className={inventoryType === 'processingActivities' ? 'w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]' : 'w-3.5 h-3.5'} />
+                            <Trash2 className="w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]" />
                           </button>
                         </div>
                       </td>
@@ -1328,54 +1421,6 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               </tbody>
             </table>
           </div>
-        </div>
-      ) : (
-        /* Grid Cards View */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredRecords.map((record: any) => {
-            const relations = getRelatedRecords(record.id, inventoryType);
-
-            return (
-              <div
-                key={record.id}
-                className="bg-white rounded-lg border border-slate-200 p-4 shadow-2xs hover:border-slate-300 transition space-y-3 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-black">{record.id}</span>
-                    <StatusBadge status={record.status} />
-                  </div>
-
-                  <h3
-                    className="text-sm text-black mt-2 hover:text-indigo-600 transition cursor-pointer"
-                    onClick={() => setSelectedRecord({ id: record.id, type: inventoryType })}
-                  >
-                    {record.name}
-                  </h3>
-
-                  {record.description && (
-                    <p className="text-sm text-black mt-1 line-clamp-2 leading-relaxed">{record.description}</p>
-                  )}
-                </div>
-
-                {/* Grid card relations preview */}
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-sm text-black">
-                  <span className="text-black">
-                    {relations.processingActivities.length + relations.assets.length + relations.vendors.length} Connected Items
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRecord({ id: record.id, type: inventoryType })}
-                      className="px-2.5 py-1 rounded bg-slate-100 text-black text-sm hover:bg-slate-200"
-                    >
-                      View Record
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
         </div>
       )}
 
