@@ -32,7 +32,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { usePrivacyData } from '../../context/PrivacyDataContext';
-import { SecurityMeasuresSection } from '../common/SecurityMeasuresSection';
+import { SecurityMeasuresSection, withSavedOtherEntry, getOtherEntries } from '../common/SecurityMeasuresSection';
 import { ActivityTransferChart } from './ActivityTransferChart';
 import { DestinationSafeguardControl, SafeguardView } from './DestinationSafeguardControl';
 import {
@@ -933,15 +933,18 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
         message: 'No Technical & Organisational Security Measures (TOMs) documented',
         description: 'Record encryption, access controls, and vulnerability safeguards.',
       });
-    } else if (formData.toms.includes('Other') && !formData.tomsOther?.trim()) {
+    } else if (
+      formData.toms.includes('Other') &&
+      getOtherEntries(withSavedOtherEntry(formData.toms, formData.tomsOther), configuredToms).length === 0
+    ) {
       errors.push({
         id: 'err-toms-other',
         type: 'ERROR',
         step: 7,
         stepName: 'Security Measures',
         field: 'Other Security Control Description',
-        message: 'Description required when "Other" security measure is selected',
-        description: 'Describe the specific custom or additional security control.',
+        message: 'Save at least one "Other" security measure',
+        description: 'Type the custom or additional security control and press Enter or tick to save it.',
       });
     }
 
@@ -2034,14 +2037,12 @@ export const ProcessingActivityFormModal: React.FC<ProcessingActivityFormModalPr
               <SecurityMeasuresSection
                 tspStatus={formData.tspStatus || ''}
                 tspJustification={formData.tspJustification || ''}
-                toms={formData.toms || []}
-                tomsOther={formData.tomsOther || ''}
+                toms={withSavedOtherEntry(formData.toms || [], formData.tomsOther)}
                 tomOptions={configuredToms}
                 tspStatusOptions={configuredTspStatuses}
                 onTspStatusChange={status => setFormData(prev => ({ ...prev, tspStatus: status }))}
                 onTspJustificationChange={justification => setFormData(prev => ({ ...prev, tspJustification: justification }))}
-                onTomsChange={toms => setFormData(prev => ({ ...prev, toms }))}
-                onTomsOtherChange={other => setFormData(prev => ({ ...prev, tomsOther: other }))}
+                onTomsChange={toms => setFormData(prev => ({ ...prev, toms, tomsOther: '' }))}
                 tspRecords={tspReferences}
                 selectedTspRecordIds={formData.tspIds || []}
                 onTspRecordIdsChange={ids => setFormData(prev => ({ ...prev, tspIds: ids }))}

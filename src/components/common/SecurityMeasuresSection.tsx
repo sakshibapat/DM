@@ -14,12 +14,13 @@ import { TSPStatusOption, TOMS_OPTIONS, TOMOption } from '../../types/privacy';
 export interface SecurityMeasuresSectionProps {
   tspStatus?: TSPStatusOption | string;
   tspJustification?: string;
+  /** Selected TOMs. Custom "Other" entries are stored here too, alongside the standard options. */
   toms?: string[];
-  tomsOther?: string;
-  onTspStatusChange: (status: TSPStatusOption) => void;
-  onTspJustificationChange: (justification: string) => void;
+  onTspStatusChange?: (status: TSPStatusOption) => void;
+  onTspJustificationChange?: (justification: string) => void;
+  /** Set to false to hide the "TSP Registration Status" question (not part of every inventory's schema) */
+  showTspRegistration?: boolean;
   onTomsChange: (toms: string[]) => void;
-  onTomsOtherChange: (otherDesc: string) => void;
   tomOptions?: readonly string[];
   tspStatusOptions?: readonly string[];
   readOnly?: boolean;
@@ -34,15 +35,26 @@ export interface SecurityMeasuresSectionProps {
   showPendingNotice?: boolean;
 }
 
+/**
+ * Earlier records kept a single "Other" description in a separate field. Fold it into the TOMs list
+ * so it shows as an entry that can be removed.
+ */
+export const withSavedOtherEntry = (toms: string[] = [], legacyOther?: string): string[] => {
+  const legacy = (legacyOther || '').trim();
+  return legacy && !toms.includes(legacy) ? [...toms, legacy] : toms;
+};
+
+/** Custom "Other" entries: selected TOMs that are not standard options. The "Other" option itself is not an entry. */
+export const getOtherEntries = (toms: string[] = [], options: readonly string[] = TOMS_OPTIONS): string[] =>
+  toms.filter(tom => tom !== 'Other' && !options.includes(tom));
+
 export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = ({
   tspStatus = '',
   tspJustification = '',
   toms = [],
-  tomsOther = '',
   onTspStatusChange,
   onTspJustificationChange,
   onTomsChange,
-  onTomsOtherChange,
   tomOptions = TOMS_OPTIONS,
   tspStatusOptions = ['Yes', 'No', 'Pending', 'N/A'],
   readOnly = false,
@@ -52,9 +64,11 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
   onTspRecordIdsChange,
   showScopeNotice = true,
   showPendingNotice = true,
+  showTspRegistration = true,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [tspSearchTerm, setTspSearchTerm] = useState('');
+  const [otherDraft, setOtherDraft] = useState('');
 
   const tspRecordsById = useMemo(() => new Map((tspRecords || []).map(r => [r.id, r])), [tspRecords]);
   const filteredTspRecords = useMemo(() => {
@@ -80,11 +94,10 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
 
   // Filter options based on search query
   const filteredOptions = useMemo(() => {
-    const options = Array.from(new Set([...tomOptions, ...toms]));
-    if (!searchTerm.trim()) return options;
+    if (!searchTerm.trim()) return tomOptions;
     const query = searchTerm.toLowerCase();
-    return options.filter(opt => opt.toLowerCase().includes(query));
-  }, [searchTerm, tomOptions, toms]);
+    return tomOptions.filter(opt => opt.toLowerCase().includes(query));
+  }, [searchTerm, tomOptions]);
 
   const toggleTom = (option: string) => {
     if (readOnly) return;
@@ -98,22 +111,28 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
   const handleClearAll = () => {
     if (readOnly) return;
     onTomsChange([]);
-    onTomsOtherChange('');
   };
 
   const removeChip = (option: string) => {
     if (readOnly) return;
     onTomsChange(toms.filter(t => t !== option));
-    if (option === 'Other') {
-      onTomsOtherChange('');
-    }
   };
 
   const isOtherSelected = toms.includes('Other');
+  const otherEntries = getOtherEntries(toms, tomOptions);
+
+  // Save the typed "Other" measure as its own entry, then clear the box so another can be added
+  const addOtherEntry = () => {
+    const text = otherDraft.trim();
+    if (readOnly || !text) return;
+    if (!toms.includes(text)) onTomsChange([...toms, text]);
+    setOtherDraft('');
+  };
 
   return (
     <div className={`space-y-6 ${className}`}>
       {/* 1. TSP REGISTRATION QUESTION SECTION */}
+      {showTspRegistration && (
       <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-200 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
           <div>
@@ -154,7 +173,7 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
                   key={option}
                   type="button"
                   disabled={readOnly}
-                  onClick={() => onTspStatusChange(option as TSPStatusOption)}
+                  onClick={() => onTspStatusChange?.(option as TSPStatusOption)}
                   className={`p-3 rounded-lg border text-center transition flex items-center justify-center gap-2 text-xs cursor-pointer ${activeColorClasses}`}
                 >
                   <div
@@ -202,7 +221,7 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
                 rows={2}
                 disabled={readOnly}
                 value={tspJustification}
-                onChange={e => onTspJustificationChange(e.target.value)}
+                onChange={e => onTspJustificationChange?.(e.target.value)}
                 placeholder="Explain why TSP registration is not applicable to this product or activity..."
                 className={`w-full px-3 py-2 rounded-lg border text-sm text-slate-900 outline-none transition ${
                   !tspJustification.trim()
@@ -314,6 +333,7 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
           )}
         </div>
       </div>
+      )}
 
       {/* 2. TECHNICAL AND ORGANISATIONAL SECURITY MEASURES (TOMs) SECTION */}
       <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-200 space-y-4">
@@ -378,9 +398,6 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
                   className="inline-flex items-center gap-1.5 text-xs font-normal px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-900 border border-indigo-200"
                 >
                   <span>{opt}</span>
-                  {opt === 'Other' && tomsOther && (
-                    <span className="text-[11px] font-normal text-indigo-700 italic">({tomsOther})</span>
-                  )}
                   {!readOnly && (
                     <button
                       type="button"
@@ -432,24 +449,45 @@ export const SecurityMeasuresSection: React.FC<SecurityMeasuresSectionProps> = (
           )}
         </div>
 
-        {/* Conditional "Other" Text Field */}
+        {/* "Other" entry box: each saved measure becomes its own removable entry */}
         {isOtherSelected && (
-          <div className="space-y-1.5 pt-2 border-t border-slate-200 animate-in fade-in duration-150">
+          <div className="space-y-2 pt-2 border-t border-slate-200 animate-in fade-in duration-150">
             <label className="text-xs font-bold text-slate-700 block">
-              Please describe the additional control <span className="text-rose-600">*</span>
+              Other security measures <span className="text-rose-600">*</span>
             </label>
-            <input
-              type="text"
-              disabled={readOnly}
-              value={tomsOther}
-              onChange={e => onTomsOtherChange(e.target.value)}
-              placeholder="Provide details of custom or proprietary security measures..."
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
-            />
-            {!tomsOther.trim() && (
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                disabled={readOnly}
+                value={otherDraft}
+                onChange={e => setOtherDraft(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addOtherEntry();
+                  }
+                }}
+                placeholder="Describe a custom or proprietary security measure, then press Enter or tick to save..."
+                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+              />
+              <button
+                type="button"
+                disabled={readOnly || !otherDraft.trim()}
+                onClick={addOtherEntry}
+                title="Save this other measure"
+                aria-label="Save this other measure"
+                className="p-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              >
+                <Check className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Saved measures appear under Active Controls. Add as many as needed.
+            </p>
+            {otherEntries.length === 0 && (
               <p className="text-[11px] text-amber-600 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                Please describe the specific control for "Other".
+                Save at least one "Other" security measure.
               </p>
             )}
           </div>

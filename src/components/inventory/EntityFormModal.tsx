@@ -3,8 +3,6 @@ import { X, Save, Globe2, Network, AlertCircle, AlertTriangle } from 'lucide-rea
 import { usePrivacyData } from '../../context/PrivacyDataContext';
 import { Entity, StatusType } from '../../types/privacy';
 import { SearchableRelationshipSelector } from '../common/SearchableRelationshipSelector';
-import { COUNTRY_LOCATION_LOOKUP } from '../../data/assetLookupCatalog';
-
 interface EntityFormModalProps {
   isOpen: boolean;
   onClose: () => void;

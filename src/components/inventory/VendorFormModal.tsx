@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Save, Building2, Shield, Network, AlertCircle, AlertTriangle } from 'lucide-react';
 import { usePrivacyData } from '../../context/PrivacyDataContext';
 import { Vendor, DpaStatus, StatusType, TSPStatusOption } from '../../types/privacy';
-import { SecurityMeasuresSection } from '../common/SecurityMeasuresSection';
+import { SecurityMeasuresSection, withSavedOtherEntry, getOtherEntries } from '../common/SecurityMeasuresSection';
 import { SearchableRelationshipSelector } from '../common/SearchableRelationshipSelector';
 
 interface VendorFormModalProps {
@@ -53,8 +53,6 @@ export const VendorFormModal: React.FC<VendorFormModalProps> = ({
   const [tspStatus, setTspStatus] = useState<TSPStatusOption>('Yes');
   const [tspJustification, setTspJustification] = useState('');
   const [toms, setToms] = useState<string[]>(['Encryption in transit', 'Role Based Access Controls']);
-  const [tomsOther, setTomsOther] = useState('');
-
   // Relationship States
   const [assetIds, setAssetIds] = useState<string[]>([]);
   const [processingActivityIds, setProcessingActivityIds] = useState<string[]>([]);
@@ -79,8 +77,7 @@ export const VendorFormModal: React.FC<VendorFormModalProps> = ({
 
         setTspStatus((existing.tspStatus as TSPStatusOption) || 'Yes');
         setTspJustification(existing.tspJustification || '');
-        setToms(existing.toms || []);
-        setTomsOther(existing.tomsOther || '');
+        setToms(withSavedOtherEntry(existing.toms || [], existing.tomsOther));
 
         setAssetIds(existing.assetIds || []);
 
@@ -111,7 +108,6 @@ export const VendorFormModal: React.FC<VendorFormModalProps> = ({
       setTspStatus('Yes');
       setTspJustification('');
       setToms(['Encryption in transit', 'Role Based Access Controls']);
-      setTomsOther('');
       setAssetIds([]);
       setProcessingActivityIds([]);
       setTspIds([]);
@@ -151,8 +147,8 @@ export const VendorFormModal: React.FC<VendorFormModalProps> = ({
     if (tspStatus === 'N/A' && !tspJustification.trim()) {
       newErrors.tspJustification = 'Justification required when TSP status is N/A';
     }
-    if (toms.includes('Other') && !tomsOther.trim()) {
-      newErrors.tomsOther = 'Description required when Other TOM is selected';
+    if (toms.includes('Other') && getOtherEntries(toms).length === 0) {
+      newErrors.toms = 'Save at least one "Other" security measure';
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -174,7 +170,7 @@ export const VendorFormModal: React.FC<VendorFormModalProps> = ({
       tspStatus,
       tspJustification: tspStatus === 'N/A' ? tspJustification.trim() : '',
       toms,
-      tomsOther: toms.includes('Other') ? tomsOther.trim() : '',
+      tomsOther: '',
       assetIds,
       processingActivityIds,
       tspIds,
@@ -447,11 +443,8 @@ export const VendorFormModal: React.FC<VendorFormModalProps> = ({
                 onTspJustificationChange={setTspJustification}
                 toms={toms}
                 onTomsChange={setToms}
-                tomsOther={tomsOther}
-                onTomsOtherChange={setTomsOther}
                 errors={{
                   tspJustification: errors.tspJustification,
-                  tomsOther: errors.tomsOther,
                 }}
               />
             </div>

@@ -1,16 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Server, Shield, Network, Building2, Check, AlertCircle } from 'lucide-react';
+import { X, Save, Server, Shield, Network, Building2, AlertCircle } from 'lucide-react';
 import { usePrivacyData } from '../../context/PrivacyDataContext';
-import { Asset, StatusType, DataClassification, TSPStatusOption } from '../../types/privacy';
-import { SecurityMeasuresSection } from '../common/SecurityMeasuresSection';
+import { Asset, StatusType, DataClassification } from '../../types/privacy';
+import { SecurityMeasuresSection, withSavedOtherEntry, getOtherEntries } from '../common/SecurityMeasuresSection';
 import { SearchableRelationshipSelector } from '../common/SearchableRelationshipSelector';
-import {
-  MANAGING_ORGANISATION_OPTIONS,
-  ASSET_TYPE_OPTIONS,
-  HOSTING_TYPE_OPTIONS,
-  HOSTING_PROVIDER_OPTIONS,
-  COUNTRY_LOCATION_LOOKUP,
-} from '../../data/assetLookupCatalog';
+import { SearchableSelect } from '../common/SearchableSelect';
 
 interface AssetFormModalProps {
   isOpen: boolean;
@@ -18,6 +12,10 @@ interface AssetFormModalProps {
   recordIdToEdit?: string | null;
 }
 
+// Field set follows the "Assets" section of the Data Mapping schema:
+// Asset Name, Type, Managing Organisation, Related TSP Product Reference, IT Owner, Description,
+// Hosting Type, Hosting Provider, Primary Hosting Location, Additional Hosting Locations,
+// TOMs, Related Processing Activities, Related Vendors.
 export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   isOpen,
   onClose,
@@ -35,15 +33,15 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
 
   const isEdit = Boolean(recordIdToEdit);
   const existingAsset = isEdit ? assets.find(asset => asset.id === recordIdToEdit) : undefined;
-  const managingOrganisationOptions = getConfiguredOptions(
-    'assets',
-    'managingOrganisations',
-    existingAsset?.managingOrganisation ? [existingAsset.managingOrganisation] : []
-  );
   const assetTypeOptions = getConfiguredOptions(
     'assets',
     'assetTypes',
     existingAsset?.assetType ? [existingAsset.assetType] : []
+  );
+  const managingOrganisationOptions = getConfiguredOptions(
+    'assets',
+    'managingOrganisations',
+    existingAsset?.managingOrganisation ? [existingAsset.managingOrganisation] : []
   );
   const hostingTypeOptions = getConfiguredOptions(
     'assets',
@@ -58,58 +56,28 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   const locationOptions = getConfiguredOptions(
     'assets',
     'locations',
-    existingAsset
-      ? [existingAsset.primaryHostingLocation, ...(existingAsset.additionalHostingLocations || [])]
-      : []
-  );
-  const statusOptions = getConfiguredOptions(
-    'assets',
-    'statuses',
-    existingAsset?.status ? [existingAsset.status] : []
-  );
-  const classificationOptions = getConfiguredOptions(
-    'assets',
-    'classifications',
-    existingAsset?.dataClassification ? [existingAsset.dataClassification] : []
+    existingAsset?.primaryHostingLocation ? [existingAsset.primaryHostingLocation] : []
   );
   const tomOptions = getConfiguredOptions('assets', 'toms', existingAsset?.toms || []);
-  const tspStatusOptions = getConfiguredOptions(
-    'assets',
-    'tspStatuses',
-    existingAsset?.tspStatus ? [existingAsset.tspStatus] : []
-  );
 
   // Form state fields
   const [name, setName] = useState('');
+  const [assetType, setAssetType] = useState<string>(assetTypeOptions[0]);
   const [managingOrganisation, setManagingOrganisation] = useState<string>(managingOrganisationOptions[0]);
   const [customManagingOrganisation, setCustomManagingOrganisation] = useState('');
+  const [itOwner, setItOwner] = useState('');
   const [description, setDescription] = useState('');
-  const [assetType, setAssetType] = useState<string>(assetTypeOptions[0]);
-  const [customAssetType, setCustomAssetType] = useState('');
   const [hostingType, setHostingType] = useState<string>(hostingTypeOptions[0]);
   const [customHostingType, setCustomHostingType] = useState('');
   const [hostingProvider, setHostingProvider] = useState<string>(hostingProviderOptions[0]);
   const [customHostingProvider, setCustomHostingProvider] = useState('');
   const [primaryHostingLocation, setPrimaryHostingLocation] = useState<string>(locationOptions[0]);
   const [additionalHostingLocations, setAdditionalHostingLocations] = useState<string[]>([]);
-  const [itOwner, setItOwner] = useState('');
-  const [status, setStatus] = useState<StatusType>(
-    (statusOptions.includes('Approved') ? 'Approved' : statusOptions[0]) as StatusType
-  );
-  const [dataClassification, setDataClassification] = useState<DataClassification>(
-    (classificationOptions.includes('Confidential') ? 'Confidential' : classificationOptions[0]) as DataClassification
-  );
 
-  // Security Measures State (Reusable TOM Component State)
-  const [tspStatus, setTspStatus] = useState<TSPStatusOption>(
-    (tspStatusOptions.includes('Yes') ? 'Yes' : tspStatusOptions[0]) as TSPStatusOption
-  );
-  const [tspJustification, setTspJustification] = useState('');
+  // Security Measures State (TOMs)
   const [toms, setToms] = useState<string[]>(
     ['Encryption at rest', 'Encryption in transit'].filter(item => tomOptions.includes(item))
   );
-  const [tomsOther, setTomsOther] = useState('');
-
   // Relationship state
   const [processingActivityIds, setProcessingActivityIds] = useState<string[]>([]);
   const [vendorIds, setVendorIds] = useState<string[]>([]);
@@ -129,8 +97,9 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         setName(existing.name || '');
         setDescription(existing.description || '');
         setItOwner(existing.itOwner || existing.owner || '');
-        setStatus(existing.status || 'Approved');
-        setDataClassification(existing.dataClassification || 'Confidential');
+
+        // Type: legacy values stay selectable so existing records are not altered on open
+        setAssetType(existing.assetType || assetTypeOptions[0]);
 
         // Managing Org lookup vs custom
         if (existing.managingOrganisation && managingOrganisationOptions.includes(existing.managingOrganisation)) {
@@ -141,17 +110,6 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           setCustomManagingOrganisation(existing.managingOrganisation);
         } else {
           setManagingOrganisation(managingOrganisationOptions[0]);
-        }
-
-        // Asset Type lookup vs custom
-        if (existing.assetType && assetTypeOptions.includes(existing.assetType)) {
-          setAssetType(existing.assetType);
-          setCustomAssetType('');
-        } else if (existing.assetType) {
-          setAssetType('Other');
-          setCustomAssetType(existing.assetType);
-        } else {
-          setAssetType(assetTypeOptions[0]);
         }
 
         // Hosting Type lookup vs custom
@@ -180,11 +138,8 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         setPrimaryHostingLocation(existing.primaryHostingLocation || locationOptions[0]);
         setAdditionalHostingLocations(existing.additionalHostingLocations || []);
 
-        // TOMs & Security
-        setTspStatus((existing.tspStatus as TSPStatusOption) || 'Yes');
-        setTspJustification(existing.tspJustification || '');
-        setToms(existing.toms || []);
-        setTomsOther(existing.tomsOther || '');
+        // TOMs
+        setToms(withSavedOtherEntry(existing.toms || [], existing.tomsOther));
 
         // Relationships
         setVendorIds(existing.vendorIds || []);
@@ -202,30 +157,20 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
       // Reset form defaults for new record
       setName('');
       setDescription('');
+      setAssetType(assetTypeOptions[0]);
       setManagingOrganisation(managingOrganisationOptions[0]);
       setCustomManagingOrganisation('');
-      setAssetType(assetTypeOptions[0]);
-      setCustomAssetType('');
+      setItOwner('');
       setHostingType(hostingTypeOptions[0]);
       setCustomHostingType('');
       setHostingProvider(hostingProviderOptions[0]);
       setCustomHostingProvider('');
       setPrimaryHostingLocation(locationOptions[0]);
       setAdditionalHostingLocations([]);
-      setItOwner('');
-      setStatus((statusOptions.includes('Approved') ? 'Approved' : statusOptions[0]) as StatusType);
-      setDataClassification(
-        (classificationOptions.includes('Confidential') ? 'Confidential' : classificationOptions[0]) as DataClassification
-      );
-      setTspStatus(
-        (tspStatusOptions.includes('Yes') ? 'Yes' : tspStatusOptions[0]) as TSPStatusOption
-      );
-      setTspJustification('');
       setToms(
         ['Encryption at rest', 'Encryption in transit', 'Role Based Access Controls']
           .filter(item => tomOptions.includes(item))
       );
-      setTomsOther('');
       setProcessingActivityIds([]);
       setVendorIds([]);
       setTspIds([]);
@@ -234,19 +179,6 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   }, [isOpen, isEdit, recordIdToEdit, assets, processingActivities]);
 
   if (!isOpen) return null;
-
-  // Filter available options for additional hosting locations to exclude primary location
-  const availableAdditionalLocations = locationOptions.filter(
-    loc => loc !== primaryHostingLocation
-  );
-
-  const handlePrimaryLocationChange = (newPrimaryLoc: string) => {
-    setPrimaryHostingLocation(newPrimaryLoc);
-    // Remove selected primary location from additional locations if present
-    if (additionalHostingLocations.includes(newPrimaryLoc)) {
-      setAdditionalHostingLocations(prev => prev.filter(l => l !== newPrimaryLoc));
-    }
-  };
 
   const validate = () => {
     const newErrors: { [key: string]: string } = {};
@@ -257,10 +189,6 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
 
     if (managingOrganisation === 'Other' && !customManagingOrganisation.trim()) {
       newErrors.managingOrganisation = 'Please specify custom Managing Organisation';
-    }
-
-    if (assetType === 'Other' && !customAssetType.trim()) {
-      newErrors.assetType = 'Please specify custom Asset Type';
     }
 
     if (hostingType === 'Other' && !customHostingType.trim()) {
@@ -275,12 +203,8 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
       newErrors.primaryHostingLocation = 'Primary Hosting Location is required';
     }
 
-    if (tspStatus === 'N/A' && !tspJustification.trim()) {
-      newErrors.tspJustification = 'Justification is required when TSP registration is N/A';
-    }
-
-    if (toms.includes('Other') && !tomsOther.trim()) {
-      newErrors.tomsOther = 'Description is required when Other TOM control is selected';
+    if (toms.includes('Other') && getOtherEntries(toms, tomOptions).length === 0) {
+      newErrors.toms = 'Save at least one "Other" security measure';
     }
 
     setErrors(newErrors);
@@ -292,39 +216,41 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     if (!validate()) return;
 
     const finalManagingOrg = managingOrganisation === 'Other' ? customManagingOrganisation : managingOrganisation;
-    const finalAssetType = assetType === 'Other' ? customAssetType : assetType;
     const finalHostingType = hostingType === 'Other' ? customHostingType : hostingType;
     const finalHostingProvider = hostingProvider === 'Other' ? customHostingProvider : hostingProvider;
 
-    const payload: Omit<Asset, 'id' | 'createdDate' | 'lastModifiedDate'> = {
+    // Only fields in the form are written, so fields outside the schema keep their stored values on edit
+    const payload: Partial<Omit<Asset, 'id' | 'createdDate' | 'lastModifiedDate'>> = {
       name: name.trim(),
       description: description.trim(),
+      assetType,
       managingOrganisation: finalManagingOrg,
-      assetType: finalAssetType as any,
+      itOwner: itOwner.trim(),
+      owner: itOwner.trim(),
       hostingType: finalHostingType,
       hostingProvider: finalHostingProvider,
       primaryHostingLocation,
-      additionalHostingLocations: additionalHostingLocations.filter(loc => loc !== primaryHostingLocation),
+      additionalHostingLocations,
       hostingLocation: `${finalHostingProvider} (${primaryHostingLocation})`,
-      itOwner: itOwner.trim(),
-      owner: itOwner.trim(),
-      status,
-      dataClassification,
-      tspStatus,
-      tspJustification: tspStatus === 'N/A' ? tspJustification.trim() : '',
       toms,
-      tomsOther: toms.includes('Other') ? tomsOther.trim() : '',
+      tomsOther: '',
       processingActivityIds,
       vendorIds,
       tspIds,
-      createdBy: 'Current User',
       lastModifiedBy: 'Current User',
     };
 
     if (isEdit && recordIdToEdit) {
       updateRecord('assets', recordIdToEdit, payload as Partial<Asset>);
     } else {
-      addRecord('assets', payload);
+      addRecord('assets', {
+        ...payload,
+        status: 'Approved' as StatusType,
+        dataClassification: 'Confidential' as DataClassification,
+        createdBy: 'Current User',
+        vendorIds,
+        tspIds,
+      } as Omit<Asset, 'id' | 'createdDate' | 'lastModifiedDate'>);
     }
 
     onClose();
@@ -333,7 +259,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-2xs animate-in fade-in duration-150">
       <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-        
+
         {/* Modal Header */}
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -412,11 +338,11 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
 
         {/* Modal Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
-          
+
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-5 animate-in fade-in duration-150">
-              
+
               {/* Asset Name */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
@@ -434,8 +360,25 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                 {errors.name && <p className="text-xs text-rose-600 mt-1">{errors.name}</p>}
               </div>
 
-              {/* Managing Organisation */}
+              {/* Type & Managing Organisation */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                    Type <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={assetType}
+                    onChange={e => setAssetType(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    {assetTypeOptions.map(t => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                     Managing Organisation <span className="text-rose-500">*</span>
@@ -454,7 +397,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                 </div>
 
                 {managingOrganisation === 'Other' && (
-                  <div>
+                  <div className="md:col-span-2">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                       Specify Custom Organisation <span className="text-rose-500">*</span>
                     </label>
@@ -470,94 +413,26 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                     )}
                   </div>
                 )}
-
-                {/* Asset Type */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    Asset Type <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={assetType}
-                    onChange={e => setAssetType(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    {assetTypeOptions.map(t => (
-                      <option key={t} value={t}>
-                        {t === 'Other' ? 'Other (Custom Asset Type)' : t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {assetType === 'Other' && (
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                      Specify Custom Asset Type <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={customAssetType}
-                      onChange={e => setCustomAssetType(e.target.value)}
-                      placeholder="Enter custom asset type"
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                    {errors.assetType && (
-                      <p className="text-xs text-rose-600 mt-1">{errors.assetType}</p>
-                    )}
-                  </div>
-                )}
               </div>
 
-              {/* IT Owner & Status & Data Classification */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    IT Owner / System Custodian
-                  </label>
-                  <input
-                    type="text"
-                    value={itOwner}
-                    onChange={e => setItOwner(e.target.value)}
-                    placeholder="e.g. John Doe (Lead IT Admin)"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    Approval Status
-                  </label>
-                  <select
-                    value={status}
-                    onChange={e => setStatus(e.target.value as StatusType)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    {Array.from(new Set([...statusOptions, status])).map(option => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    Data Classification
-                  </label>
-                  <select
-                    value={dataClassification}
-                    onChange={e => setDataClassification(e.target.value as DataClassification)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    {Array.from(new Set([...classificationOptions, dataClassification])).map(option => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
-                </div>
+              {/* IT Owner */}
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                  IT Owner
+                </label>
+                <input
+                  type="text"
+                  value={itOwner}
+                  onChange={e => setItOwner(e.target.value)}
+                  placeholder="e.g. John Doe (Lead IT Admin)"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
               </div>
 
               {/* Description */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Asset Description
+                  Description
                 </label>
                 <textarea
                   rows={3}
@@ -574,10 +449,6 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           {/* TAB 2: HOSTING & INFRASTRUCTURE */}
           {activeTab === 'hosting' && (
             <div className="space-y-5 animate-in fade-in duration-150">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900 leading-relaxed">
-                Configure primary infrastructure attributes, hosting architecture model, cloud provider, and hosting geographic locations.
-              </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Hosting Type */}
                 <div>
@@ -654,34 +525,49 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
 
               {/* Primary Hosting Location */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                <label
+                  htmlFor="asset-primary-hosting-location"
+                  className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1"
+                >
                   Primary Hosting Location <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <SearchableSelect
+                  id="asset-primary-hosting-location"
+                  options={locationOptions.map(loc => ({ value: loc, label: loc }))}
                   value={primaryHostingLocation}
-                  onChange={e => handlePrimaryLocationChange(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {locationOptions.map(loc => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Centrally managed primary jurisdiction or country where primary storage/servers reside.
-                </p>
+                  onChange={loc => {
+                    // A country cannot be both the primary and an additional location
+                    setPrimaryHostingLocation(loc);
+                    setAdditionalHostingLocations(prev => prev.filter(l => l !== loc));
+                  }}
+                  placeholder="Type to search countries..."
+                />
+                {errors.primaryHostingLocation && (
+                  <p className="text-xs text-rose-600 mt-1">{errors.primaryHostingLocation}</p>
+                )}
               </div>
 
-              {/* Additional Hosting Locations */}
+              {/* Additional Hosting Locations: search all countries, add several, remove each with its X */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Additional Hosting Locations (Multi-Select)
+                  Additional Hosting Locations
                 </label>
-                <div className="border border-slate-300 rounded-md p-3 bg-slate-50/50 space-y-2">
-                  <div className="flex flex-wrap gap-1.5 mb-2">
+                <SearchableSelect
+                  id="asset-additional-hosting-locations"
+                  options={locationOptions
+                    .filter(loc => loc !== primaryHostingLocation && !additionalHostingLocations.includes(loc))
+                    .map(loc => ({ value: loc, label: loc }))}
+                  value=""
+                  onChange={loc => {
+                    if (loc) {
+                      setAdditionalHostingLocations(prev => (prev.includes(loc) ? prev : [...prev, loc]));
+                    }
+                  }}
+                  placeholder="Type to search countries..."
+                />
+                <div className="flex flex-wrap gap-1.5 mt-2">
                     {additionalHostingLocations.length === 0 ? (
-                      <span className="text-xs text-slate-400 italic">No secondary locations selected</span>
+                      <span className="text-xs text-slate-400 italic">No additional locations selected</span>
                     ) : (
                       additionalHostingLocations.map(loc => (
                         <span
@@ -701,41 +587,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
                         </span>
                       ))
                     )}
-                  </div>
-
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2 border-t border-slate-200 max-h-48 overflow-y-auto">
-                    {availableAdditionalLocations.map(loc => {
-                      const isSelected = additionalHostingLocations.includes(loc);
-                      return (
-                        <label
-                          key={loc}
-                          className={`flex items-center gap-2 p-2 rounded text-xs cursor-pointer border transition ${
-                            isSelected
-                              ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => {
-                              if (isSelected) {
-                                setAdditionalHostingLocations(prev => prev.filter(l => l !== loc));
-                              } else {
-                                setAdditionalHostingLocations(prev => [...prev, loc]);
-                              }
-                            }}
-                            className="rounded text-emerald-600 focus:ring-emerald-500"
-                          />
-                          <span className="truncate">{loc}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Primary location ({primaryHostingLocation}) is excluded from additional locations automatically to avoid redundant duplication.
-                </p>
               </div>
             </div>
           )}
@@ -744,20 +596,10 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           {activeTab === 'security' && (
             <div className="animate-in fade-in duration-150">
               <SecurityMeasuresSection
-                tspStatus={tspStatus}
-                onTspStatusChange={setTspStatus}
-                tspJustification={tspJustification}
-                onTspJustificationChange={setTspJustification}
+                showTspRegistration={false}
                 toms={toms}
                 onTomsChange={setToms}
-                tomsOther={tomsOther}
-                onTomsOtherChange={setTomsOther}
                 tomOptions={tomOptions}
-                tspStatusOptions={tspStatusOptions}
-                errors={{
-                  tspJustification: errors.tspJustification,
-                  tomsOther: errors.tomsOther,
-                }}
               />
             </div>
           )}

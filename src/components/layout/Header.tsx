@@ -121,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCreateModal }) => {
       case 'tspReferences':
         return 'TSP Products';
       case 'assets':
-        return 'Systems & Assets Inventory';
+        return 'Asset Inventory';
       case 'vendors':
         return 'Vendors & Processors';
       case 'entities':

@@ -17,7 +17,6 @@ import { InventoryOption, validateInventoryOptions } from '../../types/inventory
 
 const INVENTORY_ORDER: InventoryType[] = [
   'processingActivities',
-  'tspReferences',
   'assets',
   'vendors',
   'entities',

@@ -1,5 +1,6 @@
 import { InventoryType, CONTROLLER_LEGAL_BASIS_OPTIONS, CONTROLLER_PURPOSES, PROCESSOR_CATEGORIES, TOMS_OPTIONS } from './privacy';
 import { DATA_SUBJECT_CATEGORIES, CONTROLLED_PERSONAL_DATA_ITEMS } from '../data/personalDataCatalog';
+import { ISO_3166_COUNTRY_NAMES } from '../data/iso3166Countries';
 import {
   RECIPIENT_CATEGORIES_EXTERNAL,
   RECIPIENT_CATEGORIES_INTERNAL,
@@ -8,7 +9,6 @@ import {
 } from '../data/recipientAndTransferCatalog';
 import {
   ASSET_TYPE_OPTIONS,
-  COUNTRY_LOCATION_LOOKUP,
   HOSTING_PROVIDER_OPTIONS,
   HOSTING_TYPE_OPTIONS,
   MANAGING_ORGANISATION_OPTIONS,
@@ -125,21 +125,21 @@ export const DEFAULT_INVENTORY_CONFIG: InventoryConfigDocument = {
       },
     },
     assets: {
-      displayName: 'Systems & Assets',
+      displayName: 'Assets',
       optionGroups: {
         statuses: group('statuses', 'Approval Statuses', 'Record lifecycle statuses.', STATUSES),
-        assetTypes: group('assetTypes', 'Asset Types', 'System and asset classifications.', [...ASSET_TYPE_OPTIONS, 'Other']),
+        assetTypes: group('assetTypes', 'Asset Types', 'System and asset classifications.', ASSET_TYPE_OPTIONS),
         managingOrganisations: group('managingOrganisations', 'Managing Organisations', 'Teams responsible for assets.', [...MANAGING_ORGANISATION_OPTIONS, 'Other']),
         hostingTypes: group('hostingTypes', 'Hosting Types', 'Infrastructure hosting models.', [...HOSTING_TYPE_OPTIONS, 'Other']),
         hostingProviders: group('hostingProviders', 'Hosting Providers', 'Infrastructure providers.', [...HOSTING_PROVIDER_OPTIONS, 'Other']),
-        locations: group('locations', 'Hosting Locations', 'Primary and additional hosting countries.', COUNTRY_LOCATION_LOOKUP),
+        locations: group('locations', 'Hosting Locations', 'Primary hosting countries (ISO 3166-1).', ISO_3166_COUNTRY_NAMES),
         classifications: group('classifications', 'Data Classifications', 'Asset data sensitivity levels.', ['Restricted', 'Confidential', 'Internal', 'Public']),
         toms: group('toms', 'Security Measures (TOMs)', 'Technical and organisational measures.', TOMS_OPTIONS),
         tspStatuses: group('tspStatuses', 'TSP Registration Statuses', 'TSP catalog registration statuses.', TSP_STATUSES),
       },
     },
     vendors: {
-      displayName: 'Vendors & Processors',
+      displayName: 'Processors',
       optionGroups: {
         statuses: group('statuses', 'Approval Statuses', 'Record lifecycle statuses.', STATUSES),
         dpaStatuses: group('dpaStatuses', 'DPA Statuses', 'Data Processing Agreement statuses.', ['Signed', 'In Review', 'Not Required', 'Expired']),

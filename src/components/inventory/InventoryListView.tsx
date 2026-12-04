@@ -390,8 +390,8 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
         };
       case 'assets':
         return {
-          title: 'Systems & Assets Inventory',
-          description: 'Databases, cloud servers, storage buckets, applications, and physical filing systems housing personal data.',
+          title: 'Asset Inventory',
+          description: '',
           icon: Server,
           accent: 'text-black',
         };
@@ -1070,7 +1070,9 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
           </div>
           <div>
             <h1 className="text-xl font-bold text-black tracking-tight">{metadata.title}</h1>
-            <p className="text-sm text-black mt-0.5 max-w-2xl">{metadata.description}</p>
+            {metadata.description && (
+              <p className="text-sm text-black mt-0.5 max-w-2xl">{metadata.description}</p>
+            )}
           </div>
         </div>
 
