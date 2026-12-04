@@ -11,6 +11,8 @@ import {
   DataMappingMetrics,
   PrivacyRecord,
   usesControllerWizardOptions,
+  ExternalTSPProductRecord,
+  TSPSyncReport,
 } from '../types/privacy';
 import { PrivacyAssessment } from '../types/assessment';
 import {
@@ -63,6 +65,8 @@ interface PrivacyDataContextType {
   updateRecord: (inventoryType: InventoryType, id: string, recordData: Partial<PrivacyRecord>) => void;
   deleteRecord: (inventoryType: InventoryType, id: string) => void;
   duplicateRecord: (inventoryType: InventoryType, id: string) => void;
+  updateTspLinks: (tspId: string, target: 'assets' | 'vendors' | 'entities' | 'processingActivities', ids: string[]) => void;
+  syncTspProducts: (feed: ExternalTSPProductRecord[]) => TSPSyncReport;
   addAssessment: (
     assessment: Omit<PrivacyAssessment, 'id' | 'createdBy' | 'createdDate' | 'lastModifiedBy' | 'lastModifiedDate'>
   ) => string;
@@ -600,7 +604,8 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     details: string
   ) => {
     const newEntry: AuditLogEntry = {
-      id: `AUD-${Date.now().toString().slice(-4)}`,
+      // Random suffix so several entries written in the same millisecond (e.g. during an API sync) stay unique
+      id: `AUD-${Date.now().toString().slice(-4)}-${Math.random().toString(36).slice(2, 7)}`,
       timestamp: new Date().toISOString(),
       user: 'privacy.admin@privacorp.com',
       action,
@@ -612,13 +617,196 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setAuditLogs(prev => [newEntry, ...prev]);
   };
 
+  // TSP Products are synchronised from the external source system. They cannot be created, deleted
+  // or edited in the app. The only in-app write is changing their linked inventory relationships.
+  const updateTspLinks = (
+    tspId: string,
+    target: 'assets' | 'vendors' | 'entities' | 'processingActivities',
+    ids: string[]
+  ) => {
+    const tsp = tspReferences.find(t => t.id === tspId);
+    if (!tsp) return;
+
+    const now = new Date().toISOString();
+    const currentUser = 'privacy.admin@privacorp.com';
+    // Processing activities hold the link on their side (tspIds), so the TSP only stores asset, vendor and entity IDs
+    const linkFields: Partial<TSPReference> =
+      target === 'assets'
+        ? { assetIds: ids }
+        : target === 'vendors'
+        ? { vendorIds: ids }
+        : target === 'entities'
+        ? { entityIds: ids }
+        : {};
+
+    setTspReferences(prev =>
+      prev.map(item =>
+        item.id === tspId ? { ...item, ...linkFields, lastModifiedDate: now, lastModifiedBy: currentUser } : item
+      )
+    );
+
+    // Keep the reverse reference on the linked records in step, so unlinking removes it from both sides
+    const withTspLink = <T extends { id: string; tspIds?: string[] }>(items: T[]): T[] =>
+      items.map(item => {
+        const isLinked = (item.tspIds || []).includes(tspId);
+        const shouldLink = ids.includes(item.id);
+        if (isLinked === shouldLink) return item;
+        const tspIds = shouldLink
+          ? [...(item.tspIds || []), tspId]
+          : (item.tspIds || []).filter(x => x !== tspId);
+        return { ...item, tspIds };
+      });
+
+    if (target === 'assets') setAssets(prev => withTspLink(prev));
+    if (target === 'vendors') setVendors(prev => withTspLink(prev));
+    if (target === 'entities') setEntities(prev => withTspLink(prev));
+    if (target === 'processingActivities') setProcessingActivities(prev => withTspLink(prev));
+
+    addAuditLog(
+      'Relationships Updated',
+      tspId,
+      tsp.name,
+      'tspReferences',
+      `Updated linked ${target} for TSP Product ${tspId}.`
+    );
+  };
+
+  // Writes a full snapshot of TSP Products from the external tool. The feed is authoritative:
+  // matching TSP Product IDs are updated, new ones get a platform ID, and records missing from the feed are removed.
+  const syncTspProducts = (feed: ExternalTSPProductRecord[]): TSPSyncReport => {
+    const now = new Date().toISOString();
+    const syncUser = 'TSP API sync';
+    const report: TSPSyncReport = { created: 0, updated: 0, removed: 0, skipped: [] };
+
+    // Keep the first record for each TSP Product ID and each name, and report the rest
+    const accepted: ExternalTSPProductRecord[] = [];
+    const seenRefs = new Set<string>();
+    const seenNames = new Set<string>();
+    feed.forEach(incoming => {
+      const ref = (incoming.tspReference || '').trim();
+      const name = (incoming.name || '').trim();
+      if (!ref || !name) {
+        report.skipped.push(`"${name || ref || 'unnamed record'}": TSP Product ID and name are required`);
+        return;
+      }
+      if (seenRefs.has(ref)) {
+        report.skipped.push(`"${name}": duplicate TSP Product ID ${ref}`);
+        return;
+      }
+      if (seenNames.has(name.toLowerCase())) {
+        report.skipped.push(`"${name}": duplicate TSP Product name`);
+        return;
+      }
+      seenRefs.add(ref);
+      seenNames.add(name.toLowerCase());
+      accepted.push({ ...incoming, tspReference: ref, name });
+    });
+
+    const acceptedRefs = new Set(accepted.map(r => r.tspReference));
+    const existingByRef = new Map<string, TSPReference>();
+    tspReferences.forEach(t => {
+      if (t.tspReference) existingByRef.set(t.tspReference, t);
+    });
+    const removed = tspReferences.filter(t => !t.tspReference || !acceptedRefs.has(t.tspReference));
+
+    // Platform IDs are never reused, including IDs of records removed earlier (these stay in the audit trail)
+    const usedNumbers = [
+      ...tspReferences.map(t => t.id),
+      ...auditLogs.filter(l => l.inventoryType === 'tspReferences').map(l => l.recordId),
+    ]
+      .map(id => /^TSP-(\d+)$/.exec(id))
+      .filter((m): m is RegExpExecArray => m !== null)
+      .map(m => Number(m[1]));
+    let lastNumber = Math.max(0, ...usedNumbers);
+
+    const nextTsp: TSPReference[] = accepted.map((incoming): TSPReference => {
+      const fields = {
+        name: incoming.name,
+        tspReference: incoming.tspReference,
+        organizationalUnit: incoming.organizationalUnit,
+        productType: incoming.productType,
+        businessClassification: incoming.businessClassification,
+        owner: incoming.owner,
+        securityRepresentative: incoming.securityRepresentative,
+        users: incoming.users,
+        lifecycle: incoming.lifecycle,
+        impact: incoming.impact,
+        strategy: incoming.strategy,
+      };
+
+      const existing = existingByRef.get(incoming.tspReference);
+      if (existing) {
+        report.updated += 1;
+        return { ...existing, ...fields, lastModifiedDate: now, lastModifiedBy: syncUser };
+      }
+
+      lastNumber += 1;
+      const id = `TSP-${lastNumber}`;
+      report.created += 1;
+      addAuditLog(
+        'Created',
+        id,
+        incoming.name,
+        'tspReferences',
+        `Created TSP Product from API sync (TSP Product ID ${incoming.tspReference}).`
+      );
+      return {
+        id,
+        category: '',
+        status: 'Approved',
+        vendorIds: [],
+        assetIds: [],
+        entityIds: [],
+        processingActivityIds: [],
+        createdBy: syncUser,
+        createdDate: now,
+        lastModifiedBy: syncUser,
+        lastModifiedDate: now,
+        ...fields,
+      };
+    });
+
+    const removedIds = new Set(removed.map(t => t.id));
+    removed.forEach(t =>
+      addAuditLog(
+        'Deleted',
+        t.id,
+        t.name,
+        'tspReferences',
+        `Removed TSP Product ${t.id} (TSP Product ID ${t.tspReference || 'none'}) after API sync.`
+      )
+    );
+    report.removed = removed.length;
+
+    setTspReferences(nextTsp);
+    if (removedIds.size > 0) {
+      // Drop links to removed TSP Products from the other inventories
+      const unlink = <T extends { tspIds?: string[] }>(items: T[]): T[] =>
+        items.map(item =>
+          (item.tspIds || []).some(id => removedIds.has(id))
+            ? { ...item, tspIds: (item.tspIds || []).filter(id => !removedIds.has(id)) }
+            : item
+        );
+      setProcessingActivities(prev => unlink(prev));
+      setAssets(prev => unlink(prev));
+      setVendors(prev => unlink(prev));
+      setEntities(prev => unlink(prev));
+    }
+
+    return report;
+  };
+
   // CRUD Implementations
   const addRecord = (inventoryType: InventoryType, recordData: any): string => {
+    if (inventoryType === 'tspReferences') {
+      console.warn('TSP Products cannot be created manually; they are synchronised from the external source.');
+      return '';
+    }
+
     const now = new Date().toISOString();
     const currentUser = 'privacy.admin@privacorp.com';
 
     let prefix = 'PA';
-    if (inventoryType === 'tspReferences') prefix = 'TSP';
     if (inventoryType === 'assets') prefix = 'AST';
     if (inventoryType === 'vendors') prefix = 'VND';
     if (inventoryType === 'entities') prefix = 'ENT';
@@ -637,8 +825,6 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     if (inventoryType === 'processingActivities') {
       setProcessingActivities(prev => [fullRecord, ...prev]);
-    } else if (inventoryType === 'tspReferences') {
-      setTspReferences(prev => [fullRecord, ...prev]);
     } else if (inventoryType === 'assets') {
       setAssets(prev => [fullRecord, ...prev]);
     } else if (inventoryType === 'vendors') {
@@ -652,6 +838,11 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const updateRecord = (inventoryType: InventoryType, id: string, recordData: Partial<PrivacyRecord>) => {
+    if (inventoryType === 'tspReferences') {
+      console.warn('TSP Products cannot be edited in the app; they are synchronised from the external source.');
+      return;
+    }
+
     const now = new Date().toISOString();
     const currentUser = 'privacy.admin@privacorp.com';
 
@@ -663,16 +854,6 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
           if (item.id === id) {
             recordName = recordData.name || item.name;
             return { ...item, ...recordData, lastModifiedDate: now, lastModifiedBy: currentUser } as ProcessingActivity;
-          }
-          return item;
-        })
-      );
-    } else if (inventoryType === 'tspReferences') {
-      setTspReferences(prev =>
-        prev.map(item => {
-          if (item.id === id) {
-            recordName = recordData.name || item.name;
-            return { ...item, ...recordData, lastModifiedDate: now, lastModifiedBy: currentUser } as TSPReference;
           }
           return item;
         })
@@ -713,16 +894,17 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const deleteRecord = (inventoryType: InventoryType, id: string) => {
+    if (inventoryType === 'tspReferences') {
+      console.warn('TSP Products cannot be deleted manually; records are removed by the external source sync.');
+      return;
+    }
+
     let recordName = id;
 
     if (inventoryType === 'processingActivities') {
       const target = processingActivities.find(x => x.id === id);
       if (target) recordName = target.name;
       setProcessingActivities(prev => prev.filter(x => x.id !== id));
-    } else if (inventoryType === 'tspReferences') {
-      const target = tspReferences.find(x => x.id === id);
-      if (target) recordName = target.name;
-      setTspReferences(prev => prev.filter(x => x.id !== id));
     } else if (inventoryType === 'assets') {
       const target = assets.find(x => x.id === id);
       if (target) recordName = target.name;
@@ -744,7 +926,6 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const duplicateRecord = (inventoryType: InventoryType, id: string) => {
     let sourceRecord: any = null;
     if (inventoryType === 'processingActivities') sourceRecord = processingActivities.find(x => x.id === id);
-    if (inventoryType === 'tspReferences') sourceRecord = tspReferences.find(x => x.id === id);
     if (inventoryType === 'assets') sourceRecord = assets.find(x => x.id === id);
     if (inventoryType === 'vendors') sourceRecord = vendors.find(x => x.id === id);
     if (inventoryType === 'entities') sourceRecord = entities.find(x => x.id === id);
@@ -974,6 +1155,8 @@ export const PrivacyDataProvider: React.FC<{ children: React.ReactNode }> = ({ c
         updateRecord,
         deleteRecord,
         duplicateRecord,
+        updateTspLinks,
+        syncTspProducts,
         addAssessment,
         updateAssessment,
         deleteAssessment,

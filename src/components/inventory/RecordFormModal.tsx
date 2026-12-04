@@ -43,7 +43,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
 
   const isEdit = Boolean(recordIdToEdit);
   const enabledStatuses = getConfiguredOptions(inventoryType, 'statuses');
-  const enabledTspCategories = getConfiguredOptions('tspReferences', 'categories');
   const enabledVendorDpaStatuses = getConfiguredOptions('vendors', 'dpaStatuses');
   const enabledVendorCertifications = getConfiguredOptions('vendors', 'certifications');
   const enabledEntityJurisdictions = getConfiguredOptions('entities', 'jurisdictions');
@@ -69,9 +68,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
     assetIds: [],
     vendorIds: [],
     entityIds: [],
-    // TSP
-    category: enabledTspCategories[0] || '',
-    versionOrPlan: '',
     // Asset
     assetType: 'Database' as AssetType,
     dataClassification: 'Confidential' as DataClassification,
@@ -93,7 +89,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const statusOptions = getConfiguredOptions(inventoryType, 'statuses', isEdit ? [formData.status || ''] : []);
-  const tspCategoryOptions = getConfiguredOptions('tspReferences', 'categories', isEdit ? [formData.category || ''] : []);
   const vendorDpaStatusOptions = getConfiguredOptions('vendors', 'dpaStatuses', isEdit ? [formData.dpaStatus || ''] : []);
   const vendorCertificationOptions = getConfiguredOptions(
     'vendors',
@@ -107,7 +102,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
     if (isEdit && recordIdToEdit) {
       let existing: any = null;
       if (inventoryType === 'processingActivities') existing = processingActivities.find(x => x.id === recordIdToEdit);
-      if (inventoryType === 'tspReferences') existing = tspReferences.find(x => x.id === recordIdToEdit);
       if (inventoryType === 'assets') existing = assets.find(x => x.id === recordIdToEdit);
       if (inventoryType === 'vendors') existing = vendors.find(x => x.id === recordIdToEdit);
       if (inventoryType === 'entities') existing = entities.find(x => x.id === recordIdToEdit);
@@ -136,8 +130,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
         assetIds: [],
         vendorIds: [],
         entityIds: [],
-        category: enabledTspCategories[0] || '',
-        versionOrPlan: '',
         assetType: 'Database',
         dataClassification: 'Confidential',
         hostingLocation: 'AWS Cloud',
@@ -176,7 +168,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
       />
     );
   }
-
   if (!isOpen) return null;
 
   const validate = () => {
@@ -370,29 +361,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
             </div>
           )}
 
-          {inventoryType === 'tspReferences' && (
-            <div className="space-y-4">
-              <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider border-b border-slate-100 pb-1">
-                TSP & Software Details
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <TextField
-                  label="Category / Platform Type"
-                  placeholder="e.g., SaaS CRM, Cloud Infrastructure, Payment API"
-                  value={formData.category}
-                  onChange={e => setFormData({ ...formData, category: e.target.value })}
-                  suggestions={tspCategoryOptions}
-                />
-                <TextField
-                  label="Version or Subscription Plan"
-                  placeholder="e.g., Enterprise Edition v2026"
-                  value={formData.versionOrPlan || ''}
-                  onChange={e => setFormData({ ...formData, versionOrPlan: e.target.value })}
-                />
-              </div>
-            </div>
-          )}
-
           {inventoryType === 'assets' && (
             <div className="space-y-4">
               <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider border-b border-slate-100 pb-1">
@@ -521,32 +489,6 @@ export const RecordFormModal: React.FC<RecordFormModalProps> = ({
                 />
                 <SearchableRelationshipSelector
                   label="Linked Legal Entities"
-                  targetInventoryType="entities"
-                  availableItems={entities}
-                  selectedIds={formData.entityIds || []}
-                  onChange={ids => setFormData({ ...formData, entityIds: ids })}
-                />
-              </div>
-            )}
-
-            {inventoryType === 'tspReferences' && (
-              <div className="space-y-4">
-                <SearchableRelationshipSelector
-                  label="Linked Assets"
-                  targetInventoryType="assets"
-                  availableItems={assets}
-                  selectedIds={formData.assetIds || []}
-                  onChange={ids => setFormData({ ...formData, assetIds: ids })}
-                />
-                <SearchableRelationshipSelector
-                  label="Linked Vendors"
-                  targetInventoryType="vendors"
-                  availableItems={vendors}
-                  selectedIds={formData.vendorIds || []}
-                  onChange={ids => setFormData({ ...formData, vendorIds: ids })}
-                />
-                <SearchableRelationshipSelector
-                  label="Linked Entities"
                   targetInventoryType="entities"
                   availableItems={entities}
                   selectedIds={formData.entityIds || []}

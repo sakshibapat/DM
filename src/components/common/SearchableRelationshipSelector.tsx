@@ -10,6 +10,7 @@ interface SearchableRelationshipSelectorProps {
   selectedIds: string[];
   onChange: (ids: string[]) => void;
   helperText?: string;
+  labelClassName?: string;
 }
 
 export const SearchableRelationshipSelector: React.FC<SearchableRelationshipSelectorProps> = ({
@@ -19,10 +20,13 @@ export const SearchableRelationshipSelector: React.FC<SearchableRelationshipSele
   selectedIds,
   onChange,
   helperText,
+  labelClassName = 'block text-xs text-slate-700 font-bold',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
+  // TSP Products are synchronised from an external source, so they cannot be created inline
+  const canCreate = targetInventoryType !== 'tspReferences';
 
   const getInventoryIcon = (type: InventoryType) => {
     switch (type) {
@@ -86,7 +90,7 @@ export const SearchableRelationshipSelector: React.FC<SearchableRelationshipSele
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-1.5">
-        <label className={`block text-xs text-slate-700 font-bold`}>
+        <label className={labelClassName}>
           {label}
         </label>
         <span className="text-xs text-slate-500 font-normal">
@@ -131,15 +135,17 @@ export const SearchableRelationshipSelector: React.FC<SearchableRelationshipSele
             {isOpen ? 'Close' : 'Link / Manage'}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsQuickCreateOpen(true)}
-            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded bg-slate-100 text-slate-700 font-normal hover:bg-slate-200 transition border border-slate-300"
-            title={`Create a new ${getInventoryTitle(targetInventoryType)} record without leaving current form`}
-          >
-            <Sparkles className="w-3 h-3 text-indigo-600" />
-            + New {getInventoryTitle(targetInventoryType)}
-          </button>
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => setIsQuickCreateOpen(true)}
+              className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded bg-slate-100 text-slate-700 font-normal hover:bg-slate-200 transition border border-slate-300"
+              title={`Create a new ${getInventoryTitle(targetInventoryType)} record without leaving current form`}
+            >
+              <Sparkles className="w-3 h-3 text-indigo-600" />
+              + New {getInventoryTitle(targetInventoryType)}
+            </button>
+          )}
         </div>
       </div>
 
@@ -158,26 +164,30 @@ export const SearchableRelationshipSelector: React.FC<SearchableRelationshipSele
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsQuickCreateOpen(true)}
-              className="px-2.5 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded text-xs font-normal hover:bg-indigo-100 transition shrink-0 flex items-center gap-1"
-            >
-              <Plus className="w-3 h-3" /> Create New
-            </button>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setIsQuickCreateOpen(true)}
+                className="px-2.5 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded text-xs font-normal hover:bg-indigo-100 transition shrink-0 flex items-center gap-1"
+              >
+                <Plus className="w-3 h-3" /> Create New
+              </button>
+            )}
           </div>
 
           <div className="max-h-52 overflow-y-auto space-y-1 pr-1 divide-y divide-slate-100">
             {filteredItems.length === 0 ? (
               <div className="py-4 text-center space-y-2">
                 <p className="text-xs text-slate-400">No matching records found.</p>
-                <button
-                  type="button"
-                  onClick={() => setIsQuickCreateOpen(true)}
-                  className="px-3 py-1 bg-indigo-600 text-white rounded text-xs font-normal hover:bg-indigo-700 transition inline-flex items-center gap-1"
-                >
-                  <Plus className="w-3 h-3" /> Create "{searchQuery || getInventoryTitle(targetInventoryType)}"
-                </button>
+                {canCreate && (
+                  <button
+                    type="button"
+                    onClick={() => setIsQuickCreateOpen(true)}
+                    className="px-3 py-1 bg-indigo-600 text-white rounded text-xs font-normal hover:bg-indigo-700 transition inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" /> Create "{searchQuery || getInventoryTitle(targetInventoryType)}"
+                  </button>
+                )}
               </div>
             ) : (
               filteredItems.map(item => {
@@ -220,12 +230,14 @@ export const SearchableRelationshipSelector: React.FC<SearchableRelationshipSele
       {helperText && <p className="text-xs text-slate-500">{helperText}</p>}
 
       {/* Quick Create Inline Modal */}
-      <QuickCreateRecordModal
-        isOpen={isQuickCreateOpen}
-        onClose={() => setIsQuickCreateOpen(false)}
-        targetInventoryType={targetInventoryType}
-        onCreated={handleCreatedNew}
-      />
+      {canCreate && (
+        <QuickCreateRecordModal
+          isOpen={isQuickCreateOpen}
+          onClose={() => setIsQuickCreateOpen(false)}
+          targetInventoryType={targetInventoryType}
+          onCreated={handleCreatedNew}
+        />
+      )}
     </div>
   );
 };

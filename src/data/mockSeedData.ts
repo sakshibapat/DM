@@ -274,7 +274,7 @@ export const initialTSPReferences: TSPReference[] = [
   },
   {
     id: 'TSP-202',
-    name: 'Workday Human Capital Management (HCM)',
+    name: 'login.sketchup.com',
     category: 'SaaS Human Resources & Payroll Engine',
     description: 'Unified cloud system for human resources, benefits administration, compensation, and global payroll.',
     status: 'Approved',
@@ -290,7 +290,7 @@ export const initialTSPReferences: TSPReference[] = [
   },
   {
     id: 'TSP-203',
-    name: 'Stripe Payment Gateway API & Elements',
+    name: 'PC*Miler Web Services and ALK Maps',
     category: 'Fintech Payment Infrastructure API',
     description: 'Payment tokenization engine handling secure web checkout, recurring subscriptions, and direct debits.',
     status: 'Approved',
@@ -306,7 +306,7 @@ export const initialTSPReferences: TSPReference[] = [
   },
   {
     id: 'TSP-204',
-    name: 'Zendesk Enterprise Customer Service Suite',
+    name: 'Trimble Agentic Platform',
     category: 'SaaS Customer Support & Ticket Desk',
     description: 'Helpdesk system managing customer emails, web tickets, live chat transcripts, and knowledge base.',
     status: 'Approved',
@@ -322,7 +322,7 @@ export const initialTSPReferences: TSPReference[] = [
   },
   {
     id: 'TSP-205',
-    name: 'Google Analytics 4 & Cloud Data Pipeline',
+    name: 'Office Software - Trimble RealWorks',
     category: 'Analytics & Event Streaming Engine',
     description: 'Web & mobile user event tracking suite with BigQuery raw event export capability.',
     status: 'Under Review',
@@ -335,6 +335,19 @@ export const initialTSPReferences: TSPReference[] = [
     lastModifiedBy: 'elena.rostova@privacorp.com',
     lastModifiedDate: '2026-08-25T08:30:00Z',
     tags: ['Analytics', 'Telemetry'],
+  },
+  {
+    id: 'TSP-206',
+    name: 'Transporeon Web',
+    category: '',
+    status: 'Approved',
+    vendorIds: [],
+    assetIds: [],
+    entityIds: [],
+    createdBy: 'TSP API sync',
+    createdDate: '2026-03-15T09:00:00Z',
+    lastModifiedBy: 'TSP API sync',
+    lastModifiedDate: '2026-03-15T09:00:00Z',
   },
 ];
 

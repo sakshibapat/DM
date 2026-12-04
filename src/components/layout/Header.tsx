@@ -486,18 +486,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCreateModal }) => {
                   type="button"
                   onClick={() => {
                     setCreateDropdownOpen(false);
-                    onOpenCreateModal('tspReferences');
-                  }}
-                  className="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"
-                >
-                  <Cpu className="w-4 h-4 text-blue-600" />
-                  TSP Product
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreateDropdownOpen(false);
                     onOpenCreateModal('assets');
                   }}
                   className="w-full text-left px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium"

@@ -75,11 +75,10 @@ const INVENTORY_COLUMNS: Record<NonProcessingInventoryType, InventoryColumnDef[]
   tspReferences: [
     { id: 'id', label: 'ID', defaultVisible: true },
     { id: 'name', label: 'TSP Product Name', defaultVisible: true },
-    { id: 'category', label: 'Category', defaultVisible: true },
-    { id: 'version', label: 'Version / Plan', defaultVisible: true },
-    { id: 'linkedAssets', label: 'Linked Assets', defaultVisible: true },
-    { id: 'status', label: 'Status', defaultVisible: true },
-    { id: 'updated', label: 'Last Updated', defaultVisible: true },
+    { id: 'organizationalUnit', label: 'Organizational Unit', defaultVisible: true },
+    { id: 'businessClassification', label: 'Business Classification', defaultVisible: true },
+    { id: 'linkedProcessingActivities', label: '# Linked Processing Activities', defaultVisible: true },
+    { id: 'linkedAssets', label: '# Linked Assets', defaultVisible: true },
   ],
   assets: [
     { id: 'id', label: 'ID', defaultVisible: true },
@@ -631,16 +630,27 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
     });
 
     // Apply Sorting
+    const sortValue = (record: any): string | number => {
+      // TSP Products: the two relationship counts are computed, not stored on the record
+      if (inventoryType === 'tspReferences' && sortBy === 'linkedProcessingActivities') {
+        return getRelatedRecords(record.id, 'tspReferences').processingActivities.length;
+      }
+      if (inventoryType === 'tspReferences' && sortBy === 'linkedAssets') {
+        return getRelatedRecords(record.id, 'tspReferences').assets.length;
+      }
+      const value = record[sortBy];
+      if (value === undefined || value === null || value === '') return '';
+      return value;
+    };
+
     list = [...list].sort((a: any, b: any) => {
-      let valA = a[sortBy] || '';
-      let valB = b[sortBy] || '';
-
-      if (typeof valA === 'string') valA = valA.toLowerCase();
-      if (typeof valB === 'string') valB = valB.toLowerCase();
-
-      if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
-      if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
-      return 0;
+      const valA = sortValue(a);
+      const valB = sortValue(b);
+      const result =
+        typeof valA === 'number' && typeof valB === 'number'
+          ? valA - valB
+          : String(valA).localeCompare(String(valB), undefined, { numeric: true, sensitivity: 'base' });
+      return sortOrder === 'asc' ? result : -result;
     });
 
     return list;
@@ -648,6 +658,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
     currentRecords,
     typeFilters,
     searchQuery,
+    getRelatedRecords,
     globalSearchQuery,
     statusFilter,
     roleFilter,
@@ -733,9 +744,12 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
       ? {}
       : inventoryColumnsByType[inventoryType] ?? defaultInventoryColumns(inventoryType);
 
+  // TSP Products have a fixed column set (the Table options control is removed for them)
   const visibleInventoryColumns: InventoryColumnDef[] =
     inventoryType === 'processingActivities'
       ? []
+      : inventoryType === 'tspReferences'
+      ? INVENTORY_COLUMNS.tspReferences
       : INVENTORY_COLUMNS[inventoryType].filter(column => inventoryColumnVisibility[column.id]);
 
   const toggleInventoryColumn = (columnId: string) => {
@@ -877,6 +891,12 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
             {formatDate(record.lastModifiedDate) ?? missingMark}
           </td>
         );
+      case 'organizationalUnit':
+        return plainCell(columnId, record.organizationalUnit);
+      case 'businessClassification':
+        return plainCell(columnId, record.businessClassification);
+      case 'linkedProcessingActivities':
+        return plainCell(columnId, relations.processingActivities.length);
       case 'category':
         return plainCell(columnId, record.category);
       case 'version':
@@ -1066,21 +1086,24 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => onOpenCreateModal(inventoryType)}
-            className="h-8 px-3 rounded-md bg-indigo-600 text-white text-sm inline-flex items-center hover:bg-indigo-700 transition shadow-sm flex items-center gap-1.5 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Add {inventoryType === 'processingActivities' ? 'Processing Activity' : 'Record'}
-          </button>
+          {/* TSP Products are synchronised from an external source, so they cannot be added manually */}
+          {inventoryType !== 'tspReferences' && (
+            <button
+              type="button"
+              onClick={() => onOpenCreateModal(inventoryType)}
+              className="h-8 px-3 rounded-md bg-indigo-600 text-white text-sm inline-flex items-center hover:bg-indigo-700 transition shadow-sm flex items-center gap-1.5 shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              Add {inventoryType === 'processingActivities' ? 'Processing Activity' : 'Record'}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Filter & Toolbar Row */}
       <div className="flex flex-col lg:flex-row lg:items-start gap-3 bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs">
         {/* Search, status, role, sort, table options and advanced filters */}
-        <div className={`items-start gap-2 flex-1 min-w-0 grid ${inventoryType === 'processingActivities' ? 'grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,2fr)]' : 'grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,2fr)]'}`}>
+        <div className={`items-start gap-2 flex-1 min-w-0 grid ${inventoryType === 'processingActivities' ? 'grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,2fr)]' : inventoryType === 'tspReferences' ? 'grid-cols-[minmax(0,3fr)_minmax(0,1.4fr)]' : 'grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,2fr)]'}`}>
           {/* Search Box */}
           <div className="relative min-w-0">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-black pointer-events-none" />
@@ -1094,6 +1117,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
           </div>
 
           {/* Status Filter (shared with the Advanced Filters panel) */}
+          {inventoryType !== 'tspReferences' && (
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
@@ -1105,6 +1129,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               <option key={status} value={status}>{status}</option>
             ))}
           </select>
+          )}
 
           {/* Processing Activity Specific Role Filter */}
           {inventoryType === 'processingActivities' && (
@@ -1129,11 +1154,20 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               onChange={e => setSortBy(e.target.value)}
               className="flex-1 min-w-0 bg-transparent text-sm text-black focus:outline-none cursor-pointer"
             >
-              <option value="id">ID</option>
-              <option value="name">Name</option>
-              {inventoryType === 'processingActivities' && <option value="role">Role</option>}
-              <option value="status">Status</option>
-              <option value="lastModifiedDate">Last Updated</option>
+              {inventoryType === 'tspReferences' ? (
+                // TSP Products can be sorted by every column
+                INVENTORY_COLUMNS.tspReferences.map(column => (
+                  <option key={column.id} value={column.id}>{column.label}</option>
+                ))
+              ) : (
+                <>
+                  <option value="id">ID</option>
+                  <option value="name">Name</option>
+                  {inventoryType === 'processingActivities' && <option value="role">Role</option>}
+                  <option value="status">Status</option>
+                  <option value="lastModifiedDate">Last Updated</option>
+                </>
+              )}
             </select>
 
             <button
@@ -1147,6 +1181,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
           </div>
 
           {/* Table Options (per-inventory column visibility) */}
+          {inventoryType !== 'tspReferences' && (
           <div className="relative min-w-0" ref={tableOptionsRef}>
             <button
               type="button"
@@ -1194,8 +1229,10 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               </div>
             )}
           </div>
+          )}
 
-          {/* Advanced Filters Trigger (furthest right) and result count beneath it */}
+          {/* Advanced Filters Trigger (furthest right) and result count beneath it. Hidden for TSP Products. */}
+          {inventoryType !== 'tspReferences' && (
           <div className="flex flex-col min-w-0 gap-1">
             <button
               type="button"
@@ -1218,6 +1255,7 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
               {`Showing ${filteredRecords.length} of ${currentRecords.length} ${INVENTORY_NOUNS[inventoryType]}.`}
             </span>
           </div>
+          )}
         </div>
       </div>
 
@@ -1342,12 +1380,19 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
 
       {/* Main Content: Table */}
       {filteredRecords.length === 0 ? (
-        <EmptyState
-          title={`No ${metadata.title} found`}
-          description="Try adjusting your search query, status filters, or create a new inventory record."
-          actionLabel="Create Record"
-          onAction={() => onOpenCreateModal(inventoryType)}
-        />
+        inventoryType === 'tspReferences' ? (
+          <EmptyState
+            title={`No ${metadata.title} found`}
+            description="Try adjusting your search query or status filters. TSP Products are synchronised from the external source system."
+          />
+        ) : (
+          <EmptyState
+            title={`No ${metadata.title} found`}
+            description="Try adjusting your search query, status filters, or create a new inventory record."
+            actionLabel="Create Record"
+            onAction={() => onOpenCreateModal(inventoryType)}
+          />
+        )
       ) : (
         <div className="bg-white rounded-lg border border-slate-200 shadow-2xs flex flex-col flex-1 min-h-0">
           <div className="overflow-auto flex-1 min-h-0 rounded-lg">
@@ -1369,7 +1414,9 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
                     : visibleInventoryColumns.map(column => (
                         <th key={column.id} className="sticky top-0 z-10 bg-slate-50 p-3.5">{column.label}</th>
                       ))}
-                  <th className="sticky top-0 z-10 bg-slate-50 p-3.5 text-right">Actions</th>
+                  {inventoryType !== 'tspReferences' && (
+                    <th className="sticky top-0 z-10 bg-slate-50 p-3.5 text-right">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1395,26 +1442,33 @@ export const InventoryListView: React.FC<InventoryListViewProps> = ({
                         ? visiblePaColumns.map(column => renderProcessingActivityCell(column.id, record, relations))
                         : visibleInventoryColumns.map(column => renderInventoryCell(column.id, record, relations))}
 
+                      {inventoryType !== 'tspReferences' && (
                       <td className="p-3.5 text-right relative">
                         <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onEditRecord(inventoryType, record.id)}
-                            className="group p-1 rounded text-black hover:bg-slate-100 transition"
-                            title="Edit Record"
-                          >
-                            <Edit className="w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setRecordToDelete({ id: record.id, name: record.name })}
-                            className="group p-1 rounded text-black hover:bg-slate-100 transition"
-                            title="Delete Record"
-                          >
-                            <Trash2 className="w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]" />
-                          </button>
+                          {/* TSP Products have no edit screen: changes come from the external source sync */}
+                          {inventoryType !== 'tspReferences' && (
+                            <button
+                              type="button"
+                              onClick={() => onEditRecord(inventoryType, record.id)}
+                              className="group p-1 rounded text-black hover:bg-slate-100 transition"
+                              title="Edit Record"
+                            >
+                              <Edit className="w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]" />
+                            </button>
+                          )}
+                          {inventoryType !== 'tspReferences' && (
+                            <button
+                              type="button"
+                              onClick={() => setRecordToDelete({ id: record.id, name: record.name })}
+                              className="group p-1 rounded text-black hover:bg-slate-100 transition"
+                              title="Delete Record"
+                            >
+                              <Trash2 className="w-[15.4px] h-[15.4px] group-hover:stroke-[#051329] group-hover:text-[#051329]" />
+                            </button>
+                          )}
                         </div>
                       </td>
+                      )}
                     </tr>
                   );
                 })}

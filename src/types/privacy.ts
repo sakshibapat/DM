@@ -182,6 +182,16 @@ export interface TSPReference extends BaseRecord {
   category: string; // e.g. "SaaS Platform", "Infrastructure Provider", "Database Engine", "Analytics Service"
   versionOrPlan?: string;
   tspReference?: string; // Identifier reference string (e.g. TSP-REF-801, PROD-SALESFORCE-01)
+  // Basic Information, synchronised from the external source system
+  organizationalUnit?: string;
+  productType?: string;
+  businessClassification?: string;
+  owner?: string;
+  securityRepresentative?: string;
+  users?: string;
+  lifecycle?: string;
+  impact?: string;
+  strategy?: string;
   vendorIds: string[];
   assetIds: string[];
   entityIds: string[];
@@ -190,6 +200,31 @@ export interface TSPReference extends BaseRecord {
   tomsOther?: string;
   tspStatus?: TSPStatusOption | string;
   tspJustification?: string;
+}
+
+/**
+ * A TSP Product as delivered by the external third-party tool. The platform assigns its own
+ * record ID (`TSP-###`); `tspReference` is the third-party identifier shown as "TSP Product ID".
+ */
+export interface ExternalTSPProductRecord {
+  tspReference: string;
+  name: string;
+  organizationalUnit?: string;
+  productType?: string;
+  businessClassification?: string;
+  owner?: string;
+  securityRepresentative?: string;
+  users?: string;
+  lifecycle?: string;
+  impact?: string;
+  strategy?: string;
+}
+
+export interface TSPSyncReport {
+  created: number;
+  updated: number;
+  removed: number;
+  skipped: string[];
 }
 
 // 3. Asset Record

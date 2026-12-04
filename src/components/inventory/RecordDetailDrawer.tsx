@@ -27,6 +27,7 @@ import { destinationSafeguardLines, resolveTransferLinks } from '../../utils/des
 import { RiskWarningBanner } from '../common/RiskWarningBanner';
 import { getPersonalDataMetadata } from '../../data/personalDataCatalog';
 import { getInternationalTransferWarning } from '../../data/recipientAndTransferCatalog';
+import { TSPBasicInformation, TSPInventoryRelationships } from './TSPProductTabs';
 
 interface RecordDetailDrawerProps {
   onEditRecord: (type: InventoryType, id: string) => void;
@@ -44,7 +45,7 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
     deleteRecord,
   } = usePrivacyData();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'related' | 'dataFlow' | 'flaggedRisks'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'relationships' | 'related' | 'dataFlow' | 'flaggedRisks'>('overview');
 
   useEffect(() => {
     if (!selectedRecord) return;
@@ -255,6 +256,19 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
           >
             Overview
           </button>
+          {type === 'tspReferences' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('relationships')}
+              className={`py-3 border-b-2 transition ${
+                activeTab === 'relationships'
+                  ? 'border-indigo-600 text-black '
+                  : 'border-transparent text-black hover:text-slate-800'
+              }`}
+            >
+              Inventory Relationships
+            </button>
+          )}
           {type === 'processingActivities' && (
             <button
               type="button"
@@ -312,7 +326,15 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
             </div>
           )}
 
-          {activeTab === 'overview' && (
+          {activeTab === 'overview' && type === 'tspReferences' && (
+            <TSPBasicInformation record={record} />
+          )}
+
+          {activeTab === 'relationships' && type === 'tspReferences' && (
+            <TSPInventoryRelationships record={record} />
+          )}
+
+          {activeTab === 'overview' && type !== 'tspReferences' && (
             <div className="space-y-6 text-sm">
               {type === 'processingActivities' && (
                 <>
@@ -982,29 +1004,35 @@ export const RecordDetailDrawer: React.FC<RecordDetailDrawerProps> = ({ onEditRe
           </button>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm(`Delete ${record.id} permanently? This cannot be undone.`)) {
-                  deleteRecord(type, id);
-                }
-              }}
-              className="px-4 py-1.5 rounded bg-rose-600 text-white text-sm hover:bg-rose-700 flex items-center gap-1.5"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Delete Record
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-              setSelectedRecord(null);
-              onEditRecord(type, id);
-            }}
-              className="px-4 py-1.5 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 flex items-center gap-1.5"
-            >
-              <Edit className="w-3.5 h-3.5" />
-              Edit Record
-            </button>
+            {/* TSP Products are synchronised from an external source, so they cannot be deleted manually */}
+            {type !== 'tspReferences' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm(`Delete ${record.id} permanently? This cannot be undone.`)) {
+                    deleteRecord(type, id);
+                  }
+                }}
+                className="px-4 py-1.5 rounded bg-rose-600 text-white text-sm hover:bg-rose-700 flex items-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Record
+              </button>
+            )}
+            {/* TSP Products are synchronised from an external source, so they have no edit screen */}
+            {type !== 'tspReferences' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRecord(null);
+                  onEditRecord(type, id);
+                }}
+                className="px-4 py-1.5 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 flex items-center gap-1.5"
+              >
+                <Edit className="w-3.5 h-3.5" />
+                Edit Record
+              </button>
+            )}
           </div>
         </div>
       </div>
