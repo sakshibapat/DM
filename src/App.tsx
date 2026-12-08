@@ -8,7 +8,6 @@ import { RecordDetailDrawer } from './components/inventory/RecordDetailDrawer';
 import { RecordFormModal } from './components/inventory/RecordFormModal';
 import { DataFlowsView } from './components/flows/DataFlowsView';
 import { InventoryManagerView } from './components/settings/InventoryManagerView';
-import { AssessmentsView } from './components/assessments/AssessmentsView';
 import { RopaView } from './components/ropa/RopaView';
 import { UserSettingsView } from './components/settings/UserSettingsView';
 import { UserSettingsProvider } from './context/UserSettingsContext';
@@ -80,10 +79,6 @@ const MainAppContent: React.FC = () => {
 
     if (activeNav === 'user-settings') {
       return <UserSettingsView />;
-    }
-
-    if (activeNav === 'privacyAssessments' || activeNav === 'future-assessments') {
-      return <AssessmentsView />;
     }
 
     if (activeNav === 'ropa') {

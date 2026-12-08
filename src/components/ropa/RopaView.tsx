@@ -17,11 +17,9 @@ import { EmptyState } from '../common/EmptyState';
 export const RopaView: React.FC = () => {
   const {
     processingActivities,
-    privacyAssessments,
     getRelatedRecords,
     setActiveNav,
     setSelectedRecord,
-    setAssessmentToOpen,
   } = usePrivacyData();
   const [searchQuery, setSearchQuery] = useState('');
   const [kindFilter, setKindFilter] = useState<RopaKind | 'all'>('all');
@@ -32,9 +30,9 @@ export const RopaView: React.FC = () => {
   const records = useMemo(
     () =>
       processingActivities.map(activity =>
-        buildRopaRecord(activity, getRelatedRecords(activity.id, 'processingActivities'), privacyAssessments)
+        buildRopaRecord(activity, getRelatedRecords(activity.id, 'processingActivities'))
       ),
-    [processingActivities, privacyAssessments, getRelatedRecords]
+    [processingActivities, getRelatedRecords]
   );
 
   const filtered = useMemo(() => {
@@ -53,7 +51,6 @@ export const RopaView: React.FC = () => {
         ...record.fields.map(item => item.value),
         ...record.assets.map(item => item.name),
         ...record.vendors.map(item => item.name),
-        ...record.assessments.map(item => item.name),
       ]
         .join(' ')
         .toLowerCase();
@@ -85,10 +82,6 @@ export const RopaView: React.FC = () => {
         onBack={() => setSelectedId(null)}
         onOpenActivity={() => openActivity(selected.activityId)}
         onOpenLinked={(id, type) => setSelectedRecord({ id, type })}
-        onOpenAssessment={id => {
-          setAssessmentToOpen(id);
-          setActiveNav('privacyAssessments');
-        }}
       />
     );
   }
@@ -219,7 +212,7 @@ export const RopaView: React.FC = () => {
                       {record.missingLabels.length === 0 ? 'None' : record.missingLabels.join(', ')}
                     </td>
                     <td className="p-3.5 text-[11px] text-slate-600 whitespace-nowrap">
-                      {record.assets.length} assets · {record.vendors.length} vendors · {record.assessments.length} assessments
+                      {record.assets.length} assets · {record.vendors.length} vendors
                     </td>
                   </tr>
                 ))}
@@ -237,8 +230,7 @@ const RopaDetail: React.FC<{
   onBack: () => void;
   onOpenActivity: () => void;
   onOpenLinked: (id: string, type: 'assets' | 'vendors' | 'entities') => void;
-  onOpenAssessment: (id: string) => void;
-}> = ({ record, onBack, onOpenActivity, onOpenLinked, onOpenAssessment }) => (
+}> = ({ record, onBack, onOpenActivity, onOpenLinked }) => (
   <div className="p-8 max-w-5xl mx-auto space-y-5 animate-in fade-in duration-200">
     <div>
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-2">
@@ -292,26 +284,6 @@ const RopaDetail: React.FC<{
       <LinkGroup title="Assets" items={record.assets} onOpen={id => onOpenLinked(id, 'assets')} />
       <LinkGroup title="Vendors" items={record.vendors} onOpen={id => onOpenLinked(id, 'vendors')} />
       <LinkGroup title="Legal entities" items={record.entities} onOpen={id => onOpenLinked(id, 'entities')} />
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Privacy assessments</p>
-        {record.assessments.length === 0 ? (
-          <p className="text-xs text-slate-400">No assessment is linked to this activity.</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {record.assessments.map(item => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onOpenAssessment(item.id)}
-                className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 hover:border-indigo-300 hover:text-indigo-800"
-              >
-                {item.name}
-                <span className="text-slate-400"> · {item.detail}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
     </section>
   </div>
 );

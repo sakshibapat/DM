@@ -1,4 +1,3 @@
-import { PrivacyAssessment } from '../types/assessment';
 import {
   Asset,
   Entity,
@@ -38,7 +37,6 @@ export interface RopaRecord {
   assets: RopaLink[];
   vendors: RopaLink[];
   entities: RopaLink[];
-  assessments: RopaLink[];
 }
 
 const unique = (values: Array<string | undefined | null>): string[] => {
@@ -121,8 +119,7 @@ const securityValue = (activity: ProcessingActivity): { text: string; missing: b
 
 export const buildRopaRecord = (
   activity: ProcessingActivity,
-  related: { assets: Asset[]; vendors: Vendor[]; entities: Entity[] },
-  assessments: PrivacyAssessment[]
+  related: { assets: Asset[]; vendors: Vendor[]; entities: Entity[] }
 ): RopaRecord => {
   const processor = isProcessorRole(activity.role);
   const identity = identityValue(activity, related.entities);
@@ -191,9 +188,6 @@ export const buildRopaRecord = (
     assets: related.assets.map(asset => ({ id: asset.id, name: asset.name, detail: asset.assetType })),
     vendors: related.vendors.map(vendor => ({ id: vendor.id, name: vendor.name, detail: vendor.dpaStatus })),
     entities: related.entities.map(entity => ({ id: entity.id, name: entity.name, detail: entity.jurisdiction })),
-    assessments: assessments
-      .filter(assessment => assessment.processingActivityId === activity.id)
-      .map(assessment => ({ id: assessment.id, name: assessment.name, detail: assessment.status })),
   };
 };
 
@@ -219,6 +213,5 @@ export const ropaExportRows = (records: RopaRecord[]): Record<string, string>[] 
       'Security measures': valueOf('security'),
       Assets: record.assets.map(item => item.name).join('; '),
       Vendors: record.vendors.map(item => item.name).join('; '),
-      'Privacy assessments': record.assessments.map(item => `${item.id} ${item.name}`).join('; '),
     };
   });

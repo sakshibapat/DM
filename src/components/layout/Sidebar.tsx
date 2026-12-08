@@ -6,7 +6,6 @@ import {
   Server,
   Building2,
   Globe2,
-  FileCheck,
   ClipboardList,
   ChevronDown,
   ChevronRight,
@@ -18,7 +17,7 @@ import {
 import { usePrivacyData } from '../../context/PrivacyDataContext';
 
 export const Sidebar: React.FC = () => {
-  const { activeNav, setActiveNav, metrics, privacyAssessments } = usePrivacyData();
+  const { activeNav, setActiveNav, metrics } = usePrivacyData();
   const [dataMappingOpen, setDataMappingOpen] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -158,41 +157,6 @@ export const Sidebar: React.FC = () => {
               })}
             </div>
           )}
-        </div>
-
-        <div>
-          {!collapsed && (
-            <div className="w-full flex items-center text-[13.5px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-2">
-              <span className="flex items-center gap-2">
-                <FileCheck className="w-6 h-6 text-indigo-400" />
-                Privacy Assessments
-              </span>
-            </div>
-          )}
-          <div className={collapsed ? '' : 'pl-1'}>
-            <button
-              type="button"
-              onClick={() => setActiveNav('privacyAssessments')}
-              title="Assessments"
-              className={`w-full flex items-center rounded-md text-[15.75px] transition font-medium ${
-                collapsed ? 'justify-center px-2 py-[11.5px]' : 'gap-3 px-3 py-2'
-              } ${
-                activeNav === 'privacyAssessments' || activeNav === 'future-assessments'
-                  ? collapsed
-                    ? 'bg-slate-800 text-white font-semibold'
-                    : 'bg-slate-800 text-white font-semibold border-l-2 border-indigo-500 pl-2'
-                  : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'
-              }`}
-            >
-              <FileCheck className={`${collapsed ? 'w-[22.5px] h-[22.5px]' : 'w-[18px] h-[18px]'} shrink-0 text-indigo-400`} />
-              {!collapsed && <span className="truncate">Assessments</span>}
-              {!collapsed && (
-                <span className="ml-auto text-[13.5px] font-mono font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-400">
-                  {privacyAssessments.length}
-                </span>
-              )}
-            </button>
-          </div>
         </div>
 
         <div>
